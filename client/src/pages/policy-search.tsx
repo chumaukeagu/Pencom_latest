@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Search, FileText, Calendar, Tag } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Link } from "wouter";
 import logoPath from "@assets/PenComlogo_1752146298998.png";
 import Footer from "@/components/footer";
@@ -157,10 +158,43 @@ export default function PolicySearch() {
                             </div>
                           </div>
                         </div>
-                        <Button variant="outline" size="sm">
-                          <FileText className="h-4 w-4 mr-2" />
-                          View
-                        </Button>
+                        <Dialog>
+                          <DialogTrigger asChild>
+                            <Button variant="outline" size="sm">
+                              <FileText className="h-4 w-4 mr-2" />
+                              View
+                            </Button>
+                          </DialogTrigger>
+                          <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+                            <DialogHeader>
+                              <DialogTitle className="text-xl font-bold">{policy.title}</DialogTitle>
+                            </DialogHeader>
+                            <div className="space-y-4">
+                              <div className="flex items-center space-x-4 text-sm text-muted-foreground">
+                                <div className="flex items-center space-x-1">
+                                  <Tag className="h-4 w-4" />
+                                  <span>{policy.category}</span>
+                                </div>
+                                <div className="flex items-center space-x-1">
+                                  <Calendar className="h-4 w-4" />
+                                  <span>Updated {new Date(policy.updatedAt).toLocaleDateString()}</span>
+                                </div>
+                                {policy.fileName && (
+                                  <div className="flex items-center space-x-1">
+                                    <FileText className="h-4 w-4" />
+                                    <span>{policy.fileName}</span>
+                                  </div>
+                                )}
+                              </div>
+                              <Separator />
+                              <div className="prose prose-sm max-w-none">
+                                <div className="whitespace-pre-wrap text-sm leading-relaxed">
+                                  {policy.content}
+                                </div>
+                              </div>
+                            </div>
+                          </DialogContent>
+                        </Dialog>
                       </div>
                     </CardContent>
                   </Card>
