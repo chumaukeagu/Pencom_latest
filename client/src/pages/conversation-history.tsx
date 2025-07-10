@@ -8,6 +8,7 @@ import { History, MessageCircle, Calendar, Search, Trash2, ExternalLink } from "
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Link } from "wouter";
+import logoPath from "@assets/PenComlogo_1752146298998.png";
 
 interface Conversation {
   id: number;
@@ -78,9 +79,22 @@ export default function ConversationHistory() {
 
   return (
     <div className="container mx-auto p-6 space-y-6">
-      <div className="flex items-center space-x-3">
-        <History className="h-6 w-6 text-primary" />
-        <h1 className="text-3xl font-bold">Conversation History</h1>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center space-x-3">
+          <History className="h-6 w-6 text-primary" />
+          <h1 className="text-3xl font-bold">Conversation History</h1>
+        </div>
+        <Link href="/" className="flex items-center space-x-3 hover:opacity-80 transition-opacity">
+          <img 
+            src={logoPath} 
+            alt="National Pension Commission" 
+            className="w-16 h-16 object-contain"
+          />
+          <div>
+            <h2 className="text-lg font-semibold text-foreground">PenCom HR Assistant</h2>
+            <p className="text-sm text-muted-foreground">Policy & Support</p>
+          </div>
+        </Link>
       </div>
 
       {/* Search */}
