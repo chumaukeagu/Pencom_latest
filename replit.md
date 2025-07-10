@@ -39,8 +39,8 @@ Preferred communication style: Simple, everyday language.
   - Fixed cache invalidation for proper UI updates after document uploads
 - **Added Snapnet Limited footer branding:**
   - Added footer component to all application pages
-  - Footer displays "Powered by Snapnet Limited" with clickable link to https://snapnetsolutions.com
-  - Included custom Snapnet logo design with networking/tech theme
+  - Footer displays "Powered by" with official Snapnet logo and clickable link to https://snapnetsolutions.com
+  - Integrated actual Snapnet logo (Snapnet Logo_1752168836722.png) provided by user
   - Updated layout structure with flexbox for proper footer positioning
 
 ## System Architecture

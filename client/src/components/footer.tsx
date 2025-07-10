@@ -1,4 +1,5 @@
 import React from 'react';
+import snapnetLogo from "@assets/Snapnet Logo_1752168836722.png";
 
 export default function Footer() {
   return (
@@ -10,28 +11,13 @@ export default function Footer() {
             href="https://snapnetsolutions.com" 
             target="_blank" 
             rel="noopener noreferrer"
-            className="flex items-center space-x-2 text-blue-600 hover:text-blue-800 font-medium transition-colors"
+            className="hover:opacity-80 transition-opacity"
           >
-            <svg 
-              width="20" 
-              height="20" 
-              viewBox="0 0 24 24" 
-              className="text-blue-600"
-              fill="currentColor"
-            >
-              {/* Snapnet Logo - Networking/connection theme */}
-              <path d="M12 2L22 12L12 22L2 12L12 2Z" fill="#2563eb" opacity="0.8"/>
-              <circle cx="6" cy="6" r="2" fill="#2563eb"/>
-              <circle cx="18" cy="6" r="2" fill="#10b981"/>
-              <circle cx="6" cy="18" r="2" fill="#10b981"/>
-              <circle cx="18" cy="18" r="2" fill="#2563eb"/>
-              <circle cx="12" cy="12" r="3" fill="#1e40af"/>
-              <path d="M6 6L12 12M18 6L12 12M6 18L12 12M18 18L12 12" 
-                    stroke="#ffffff" 
-                    strokeWidth="1" 
-                    opacity="0.7"/>
-            </svg>
-            <span>Snapnet Limited</span>
+            <img 
+              src={snapnetLogo} 
+              alt="Snapnet" 
+              className="h-6 object-contain"
+            />
           </a>
         </div>
       </div>
