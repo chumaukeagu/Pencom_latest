@@ -46,19 +46,21 @@ export async function interpretPolicyQuery(
         ).join('\n\n')}`
       : '';
 
-    const prompt = `HR advisor at PenCom. Answer in 15 words maximum.
+    const prompt = `You are an HR advisor at PenCom. Answer the question briefly.
 
 Context:
 ${policyContext}${externalContext}
 
 Question: "${query}"
 
-Return JSON with:
-- answer: Max 15 words only
-- relevantPolicies: Policy titles
-- suggestedActions: 1 action max
-- escalateToHR: true/false
-- confidence: 0-1`;
+Return valid JSON with:
+{
+  "answer": "Brief answer (max 20 words)",
+  "relevantPolicies": ["Policy names"],
+  "suggestedActions": ["One action"],
+  "escalateToHR": false,
+  "confidence": 0.8
+}`;
 
     const response = await openai.chat.completions.create({
       model: process.env.AZURE_OPENAI_DEPLOYMENT_NAME || "gpt-4",
@@ -73,11 +75,25 @@ Return JSON with:
         }
       ],
       response_format: { type: "json_object" },
-      temperature: 0.3,
-      max_tokens: 80
+      temperature: 0.4,
+      max_tokens: 300
     });
 
-    const result = JSON.parse(response.choices[0].message.content || '{}');
+    let result;
+    try {
+      result = JSON.parse(response.choices[0].message.content || '{}');
+    } catch (parseError) {
+      console.error('JSON parsing error:', parseError);
+      console.error('Raw response:', response.choices[0].message.content);
+      // Return a fallback response
+      result = {
+        answer: "I'm having trouble processing your request right now. Please try again.",
+        relevantPolicies: [],
+        suggestedActions: ["Try rephrasing your question"],
+        escalateToHR: false,
+        confidence: 0.3
+      };
+    }
     
     return {
       answer: result.answer || "I'm sorry, I couldn't process your question at this time.",
