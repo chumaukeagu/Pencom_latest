@@ -15,7 +15,8 @@ interface Policy {
   title: string;
   content: string;
   category: string;
-  createdAt: string;
+  fileName?: string;
+  uploadedAt: string;
   updatedAt: string;
 }
 

@@ -15,6 +15,7 @@ import {
   Upload
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { queryClient } from "@/lib/queryClient";
 
 interface DocumentUploadProps {
   onClose: () => void;
@@ -55,6 +56,8 @@ export default function DocumentUpload({ onClose, onUpload }: DocumentUploadProp
         title: "Success",
         description: "Policy document uploaded successfully",
       });
+      // Invalidate and refetch policies
+      queryClient.invalidateQueries({ queryKey: ["/api/policies"] });
       onUpload();
     },
     onError: (error) => {
