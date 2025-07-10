@@ -138,25 +138,41 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
           <span className="font-medium">Chat Assistant</span>
         </Link>
         
-        <div className="flex items-center space-x-3 px-4 py-3 text-muted-foreground">
+        <Link 
+          href="/policy-search"
+          className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
+          onClick={onMobileClose}
+        >
           <Search className="h-4 w-4" />
           <span>Policy Search</span>
-        </div>
+        </Link>
         
-        <div className="flex items-center space-x-3 px-4 py-3 text-muted-foreground">
+        <Link 
+          href="/document-library"
+          className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
+          onClick={onMobileClose}
+        >
           <FileText className="h-4 w-4" />
           <span>Document Library</span>
-        </div>
+        </Link>
         
-        <div className="flex items-center space-x-3 px-4 py-3 text-muted-foreground">
+        <Link 
+          href="/conversation-history"
+          className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
+          onClick={onMobileClose}
+        >
           <History className="h-4 w-4" />
           <span>Conversation History</span>
-        </div>
+        </Link>
         
-        <div className="flex items-center space-x-3 px-4 py-3 text-muted-foreground">
+        <Link 
+          href="/faq"
+          className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
+          onClick={onMobileClose}
+        >
           <HelpCircle className="h-4 w-4" />
           <span>FAQ</span>
-        </div>
+        </Link>
       </nav>
 
       {/* Conversations List */}

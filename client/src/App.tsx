@@ -4,6 +4,10 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Chat from "@/pages/chat";
+import PolicySearch from "@/pages/policy-search";
+import DocumentLibrary from "@/pages/document-library";
+import ConversationHistory from "@/pages/conversation-history";
+import FAQ from "@/pages/faq";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -11,6 +15,10 @@ function Router() {
     <Switch>
       <Route path="/" component={Chat} />
       <Route path="/chat/:id?" component={Chat} />
+      <Route path="/policy-search" component={PolicySearch} />
+      <Route path="/document-library" component={DocumentLibrary} />
+      <Route path="/conversation-history" component={ConversationHistory} />
+      <Route path="/faq" component={FAQ} />
       <Route component={NotFound} />
     </Switch>
   );
