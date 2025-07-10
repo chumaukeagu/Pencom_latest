@@ -49,28 +49,40 @@ export class MemStorage implements IStorage {
   private initializePolicies() {
     const samplePolicies = [
       {
-        title: "Remote Work Policy",
-        content: "Our Remote Work Policy allows full-time employees with 6+ months tenure to work remotely up to 3 days per week. Requirements include manager approval, proper home office setup, and availability during core hours (10 AM - 3 PM). Employees must maintain productivity standards and attend required in-person meetings.",
+        title: "Pension Fund Administration Policy",
+        content: "PenCom oversees the administration of pension funds in Nigeria. All Pension Fund Administrators (PFAs) must comply with investment guidelines, maintain minimum capital requirements, and submit monthly reports. Employees contribute 8% of monthly emoluments while employers contribute 10%. Retirement benefits are accessible at age 50 with 10 years of service or upon retirement.",
+        category: "Pension Administration",
+        fileName: "pension-fund-admin.pdf"
+      },
+      {
+        title: "Employee Leave and Time Off Policy",
+        content: "PenCom employees are entitled to 21 working days of annual leave. Maternity leave is 16 weeks for female employees. Paternity leave is 2 weeks for male employees. Sick leave is up to 60 days annually with medical certification. Study leave may be granted for approved professional development programs.",
+        category: "Leave Policy",
+        fileName: "leave-policy.pdf"
+      },
+      {
+        title: "Staff Benefits and Compensation",
+        content: "PenCom provides comprehensive benefits including health insurance, group life insurance, housing allowance, transport allowance, and 13th month salary. Performance bonuses are awarded based on annual appraisals. Professional development support includes training, conferences, and certification programs. Retirement benefits align with the Contributory Pension Scheme.",
+        category: "Benefits",
+        fileName: "staff-benefits.pdf"
+      },
+      {
+        title: "Regulatory Compliance and Ethics",
+        content: "All PenCom staff must adhere to the highest ethical standards and regulatory compliance requirements. Conflicts of interest must be disclosed and managed appropriately. Confidentiality of pension industry information is mandatory. Regular training on regulatory updates and compliance procedures is required for all employees.",
+        category: "Compliance",
+        fileName: "compliance-ethics.pdf"
+      },
+      {
+        title: "Remote Work and Flexible Arrangements",
+        content: "PenCom supports flexible work arrangements including remote work options for eligible positions. Employees may work remotely up to 2 days per week with supervisor approval. Core hours are 10 AM - 3 PM for collaboration. Home office setup must meet security and connectivity standards for handling sensitive pension data.",
         category: "Work Arrangement",
         fileName: "remote-work-policy.pdf"
       },
       {
-        title: "Leave and Time Off Policy",
-        content: "Employees accrue paid time off (PTO) based on length of service. New employees receive 15 days annually, increasing to 20 days after 3 years and 25 days after 5 years. Sick leave is separate at 10 days annually. Requests must be submitted at least 2 weeks in advance for non-emergency situations.",
-        category: "Time Off",
-        fileName: "leave-policy.pdf"
-      },
-      {
-        title: "Health Benefits Overview",
-        content: "We offer comprehensive health insurance including medical, dental, and vision coverage. Employees can choose from three plan tiers with varying deductibles and premiums. Company contributes 80% of premium costs. Open enrollment occurs annually in November with coverage starting January 1st.",
-        category: "Benefits",
-        fileName: "health-benefits.pdf"
-      },
-      {
-        title: "Performance Review Process",
-        content: "Annual performance reviews occur in Q1 of each year. The process includes self-assessment, manager evaluation, and peer feedback. Reviews focus on goal achievement, core competencies, and development areas. Salary adjustments and promotions are considered based on performance ratings.",
+        title: "Performance Management System",
+        content: "PenCom employs a comprehensive performance management system with quarterly reviews and annual appraisals. Key performance indicators align with regulatory objectives and organizational goals. Career development discussions are integrated into performance reviews. Merit-based promotions and salary adjustments are based on performance ratings and competency assessments.",
         category: "Performance",
-        fileName: "performance-review.pdf"
+        fileName: "performance-management.pdf"
       }
     ];
 

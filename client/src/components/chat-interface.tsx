@@ -22,6 +22,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import MessageBubble from "./message-bubble";
 import type { Message } from "@shared/schema";
+import logoPath from "@assets/PenComlogo_1752146298998.png";
 
 interface ChatInterfaceProps {
   conversationId: number | null;
@@ -111,7 +112,7 @@ export default function ChatInterface({ conversationId, onMobileTogglePolicy }: 
 
   const suggestedQuestions = [
     "How do I request vacation time?",
-    "What's our health insurance coverage?",
+    "What's our pension contribution policy?",
     "How does the performance review process work?",
     "What training opportunities are available?"
   ];
@@ -125,11 +126,18 @@ export default function ChatInterface({ conversationId, onMobileTogglePolicy }: 
       {/* Header */}
       <header className="bg-background border-b border-gray-200 px-6 py-4">
         <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-2xl font-semibold text-foreground">HR Policy Assistant</h2>
-            <p className="text-sm text-muted-foreground">
-              Ask me anything about company policies, procedures, and benefits
-            </p>
+          <div className="flex items-center space-x-4">
+            <img 
+              src={logoPath} 
+              alt="National Pension Commission" 
+              className="w-8 h-8 object-contain"
+            />
+            <div>
+              <h2 className="text-2xl font-semibold text-foreground">PenCom HR Policy Assistant</h2>
+              <p className="text-sm text-muted-foreground">
+                Ask me anything about pension policies, procedures, and benefits
+              </p>
+            </div>
           </div>
           <div className="flex items-center space-x-4">
             <Button
@@ -164,13 +172,14 @@ export default function ChatInterface({ conversationId, onMobileTogglePolicy }: 
               </div>
               <div className="flex-1">
                 <Card className="p-4 bg-blue-50 border-blue-200">
-                  <p className="text-foreground mb-2">👋 Hello! I'm your HR Assistant. I can help you with:</p>
+                  <p className="text-foreground mb-2">👋 Hello! I'm your PenCom HR Assistant. I can help you with:</p>
                   <ul className="text-sm text-muted-foreground space-y-1 mb-3">
-                    <li>• Company policies and procedures</li>
-                    <li>• Benefits and compensation questions</li>
+                    <li>• Pension policies and procedures</li>
+                    <li>• Employee benefits and compensation</li>
                     <li>• Leave and time-off policies</li>
                     <li>• Training and development opportunities</li>
-                    <li>• General employment questions</li>
+                    <li>• Regulatory compliance questions</li>
+                    <li>• General employment inquiries</li>
                   </ul>
                   <p className="text-sm text-foreground font-medium">How can I assist you today?</p>
                 </Card>

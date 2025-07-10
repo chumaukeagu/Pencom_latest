@@ -23,6 +23,7 @@ import {
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { Conversation } from "@shared/schema";
+import logoPath from "@assets/PenComlogo_1752146298998.png";
 
 interface SidebarProps {
   currentConversationId: number | null;
@@ -98,11 +99,15 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
       {/* Header */}
       <div className="p-6 border-b border-gray-200">
         <div className="flex items-center space-x-3">
-          <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
-            <Users className="h-5 w-5 text-white" />
+          <div className="w-12 h-12 flex items-center justify-center">
+            <img 
+              src={logoPath} 
+              alt="National Pension Commission" 
+              className="w-10 h-10 object-contain"
+            />
           </div>
           <div>
-            <h1 className="text-xl font-semibold text-foreground">HR Assistant</h1>
+            <h1 className="text-xl font-semibold text-foreground">PenCom HR Assistant</h1>
             <p className="text-sm text-muted-foreground">Policy & Support</p>
           </div>
         </div>

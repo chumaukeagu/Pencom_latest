@@ -1,12 +1,27 @@
-# HR Policy Assistant
+# PenCom HR Policy Assistant
 
 ## Overview
 
-This is a full-stack web application that serves as an HR Policy Assistant, built with React frontend and Express backend. The application allows employees to ask questions about company policies and receive AI-powered responses. It features a chat interface where users can interact with an AI assistant that references company policy documents to provide accurate and helpful answers.
+This is a full-stack web application that serves as an HR Policy Assistant for the National Pension Commission (PenCom), built with React frontend and Express backend. The application allows employees to ask questions about pension policies, procedures, and benefits, receiving AI-powered responses. It features a chat interface where users can interact with an AI assistant that references PenCom policy documents to provide accurate and helpful answers.
 
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
+
+## Recent Changes
+
+**July 10, 2025:**
+- Added National Pension Commission (PenCom) branding and logo
+- Updated application title and headers to reflect PenCom branding
+- Customized sample policies to include pension-specific content:
+  - Pension Fund Administration Policy
+  - Employee Leave and Time Off Policy
+  - Staff Benefits and Compensation
+  - Regulatory Compliance and Ethics
+  - Remote Work and Flexible Arrangements
+  - Performance Management System
+- Updated welcome message and suggested questions for pension context
+- Added meta description for SEO optimization
 
 ## System Architecture
 
