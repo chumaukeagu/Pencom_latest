@@ -42,13 +42,14 @@ Preferred communication style: Simple, everyday language.
   - Footer displays "Powered by" with official Snapnet logo and clickable link to https://snapnetsolutions.com
   - Integrated actual Snapnet logo (Snapnet Logo_1752168836722.png) provided by user
   - Updated layout structure with flexbox for proper footer positioning
-- **Enhanced AI response quality:**
-  - Improved OpenAI service to provide elaborate, conversational responses
-  - AI now synthesizes information instead of quoting policy text directly
-  - Responses are personalized and address specific employee situations
-  - Increased response length and detail (3-5 paragraphs minimum)
-  - Added comprehensive guidelines for practical, actionable advice
-  - Increased max_tokens to 2000 for longer, more detailed responses
+- **Enhanced AI response quality with unique insights:**
+  - Completely redesigned AI prompting for unique, insightful responses
+  - AI now provides fresh perspectives with industry-specific context for pension commission work
+  - Responses include storytelling elements and practical wisdom from HR experience
+  - Added deep contextual understanding with historical and strategic context
+  - Increased creativity with temperature 0.8 and max_tokens 2500
+  - Responses now cover multiple angles: immediate, medium-term, and long-term considerations
+  - Enhanced system message to emphasize uniqueness and personalization
 
 ## System Architecture
 
