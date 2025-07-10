@@ -42,6 +42,13 @@ Preferred communication style: Simple, everyday language.
   - Footer displays "Powered by" with official Snapnet logo and clickable link to https://snapnetsolutions.com
   - Integrated actual Snapnet logo (Snapnet Logo_1752168836722.png) provided by user
   - Updated layout structure with flexbox for proper footer positioning
+- **Enhanced AI response quality:**
+  - Improved OpenAI service to provide elaborate, conversational responses
+  - AI now synthesizes information instead of quoting policy text directly
+  - Responses are personalized and address specific employee situations
+  - Increased response length and detail (3-5 paragraphs minimum)
+  - Added comprehensive guidelines for practical, actionable advice
+  - Increased max_tokens to 2000 for longer, more detailed responses
 
 ## System Architecture
 
