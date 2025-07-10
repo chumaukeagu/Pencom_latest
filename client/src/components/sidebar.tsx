@@ -103,7 +103,7 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
             <img 
               src={logoPath} 
               alt="National Pension Commission" 
-              className="w-36 h-36 object-contain"
+              className="w-54 h-54 object-contain"
             />
           </div>
 
