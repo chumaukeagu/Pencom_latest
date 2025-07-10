@@ -37,6 +37,11 @@ Preferred communication style: Simple, everyday language.
   - Added automatic database initialization with sample PenCom policies
   - All uploaded documents and conversation history now persist across server restarts
   - Fixed cache invalidation for proper UI updates after document uploads
+- **Added Snapnet Limited footer branding:**
+  - Added footer component to all application pages
+  - Footer displays "Powered by Snapnet Limited" with clickable link to https://snapnetsolutions.com
+  - Included custom Snapnet logo design with networking/tech theme
+  - Updated layout structure with flexbox for proper footer positioning
 
 ## System Architecture
 
