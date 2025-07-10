@@ -83,7 +83,7 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
               </div>
 
               {/* Relevant Policies */}
-              {parsedContent.relevantPolicies.length > 0 && (
+              {Array.isArray(parsedContent.relevantPolicies) && parsedContent.relevantPolicies.length > 0 && (
                 <div className="space-y-2">
                   <h4 className="text-sm font-medium text-foreground flex items-center">
                     <Info className="h-4 w-4 mr-2" />
@@ -100,7 +100,7 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
               )}
 
               {/* Suggested Actions */}
-              {parsedContent.suggestedActions.length > 0 && (
+              {Array.isArray(parsedContent.suggestedActions) && parsedContent.suggestedActions.length > 0 && (
                 <div className="space-y-2">
                   <h4 className="text-sm font-medium text-foreground flex items-center">
                     <CheckCircle className="h-4 w-4 mr-2" />
