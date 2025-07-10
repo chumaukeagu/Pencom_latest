@@ -46,27 +46,19 @@ export async function interpretPolicyQuery(
         ).join('\n\n')}`
       : '';
 
-    const prompt = `You are an HR advisor at PenCom. Give brief, direct answers to employee questions.
+    const prompt = `HR advisor at PenCom. Answer in 30 words maximum.
 
 Context:
 ${policyContext}${externalContext}
 
 Question: "${query}"
 
-REQUIREMENTS:
-- Answer in 1-2 short paragraphs only
-- Be direct and specific
-- No unnecessary details or elaboration
-- Include only essential information
-
 Return JSON with:
-- answer: Brief, direct response (1-2 paragraphs max)
-- relevantPolicies: Relevant policy titles
-- suggestedActions: Key next steps (2-3 items max)
-- escalateToHR: true/false if HR contact needed
-- confidence: 0-1 confidence level
-
-Keep it short and actionable.`;
+- answer: Max 30 words
+- relevantPolicies: Policy titles
+- suggestedActions: 1-2 actions max
+- escalateToHR: true/false
+- confidence: 0-1`;
 
     const response = await openai.chat.completions.create({
       model: process.env.AZURE_OPENAI_DEPLOYMENT_NAME || "gpt-4",
@@ -81,8 +73,8 @@ Keep it short and actionable.`;
         }
       ],
       response_format: { type: "json_object" },
-      temperature: 0.6,
-      max_tokens: 400
+      temperature: 0.5,
+      max_tokens: 150
     });
 
     const result = JSON.parse(response.choices[0].message.content || '{}');
