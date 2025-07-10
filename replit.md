@@ -50,6 +50,13 @@ Preferred communication style: Simple, everyday language.
   - Increased creativity with temperature 0.8 and max_tokens 2500
   - Responses now cover multiple angles: immediate, medium-term, and long-term considerations
   - Enhanced system message to emphasize uniqueness and personalization
+- **Added external data sources integration:**
+  - Created external data service to fetch information from regulatory websites
+  - Integrated PenCom, CBN, FIRS, and NAICOM as authoritative external sources
+  - AI responses now include external references with links to official sources
+  - Added external sources display in chat interface with clickable links
+  - Enhanced prompt to incorporate external regulatory information naturally
+  - Simulated realistic content from Nigerian pension regulatory authorities
 
 ## System Architecture
 

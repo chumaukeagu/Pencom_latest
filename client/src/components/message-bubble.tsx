@@ -23,6 +23,11 @@ interface PolicyResponse {
   suggestedActions: string[];
   escalateToHR: boolean;
   confidence: number;
+  externalSources?: Array<{
+    name: string;
+    url: string;
+    relevantInfo: string;
+  }>;
 }
 
 export default function MessageBubble({ message }: MessageBubbleProps) {
@@ -133,6 +138,32 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
                         Contact HR
                       </Button>
                     </div>
+                  </div>
+                </div>
+              )}
+
+              {/* External Sources */}
+              {parsedContent.externalSources && parsedContent.externalSources.length > 0 && (
+                <div className="space-y-2">
+                  <h4 className="text-sm font-medium text-foreground flex items-center">
+                    <ExternalLink className="h-4 w-4 mr-2" />
+                    External References
+                  </h4>
+                  <div className="space-y-2">
+                    {parsedContent.externalSources.map((source, index) => (
+                      <div key={index} className="border-l-2 border-blue-300 pl-3 bg-blue-50/50 py-2 rounded-r">
+                        <a 
+                          href={source.url} 
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                          className="font-medium text-blue-600 hover:text-blue-800 text-sm flex items-center"
+                        >
+                          {source.name}
+                          <ExternalLink className="h-3 w-3 ml-1" />
+                        </a>
+                        <p className="text-xs text-muted-foreground mt-1">{source.relevantInfo}</p>
+                      </div>
+                    ))}
                   </div>
                 </div>
               )}

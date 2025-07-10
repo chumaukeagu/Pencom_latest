@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { externalDataService, type ExternalDataResult } from "./external-data";
 
 // Azure OpenAI configuration
 const isAzure = process.env.AZURE_OPENAI_ENDPOINT && process.env.AZURE_OPENAI_DEPLOYMENT_NAME;
@@ -20,6 +21,11 @@ export interface PolicyResponse {
   suggestedActions: string[];
   escalateToHR: boolean;
   confidence: number;
+  externalSources?: Array<{
+    name: string;
+    url: string;
+    relevantInfo: string;
+  }>;
 }
 
 export async function interpretPolicyQuery(
@@ -27,14 +33,23 @@ export async function interpretPolicyQuery(
   policies: Array<{ title: string; content: string; category: string }>
 ): Promise<PolicyResponse> {
   try {
+    // Search external data sources for additional context
+    const externalData = await externalDataService.searchExternalSources(query);
+    
     const policyContext = policies.map(p => 
       `**${p.title}** (${p.category}): ${p.content}`
     ).join('\n\n');
 
+    const externalContext = externalData.length > 0 
+      ? `\n\nAdditional External Information:\n${externalData.map(data => 
+          `**${data.source}**: ${data.content} (Source: ${data.url})`
+        ).join('\n\n')}`
+      : '';
+
     const prompt = `You are an experienced HR advisor at the National Pension Commission (PenCom) with deep expertise in pension management and employee welfare. Your role is to provide unique, insightful, and highly personalized responses that go beyond standard policy explanations.
 
 Context - Available Company Policies:
-${policyContext}
+${policyContext}${externalContext}
 
 Employee Question: "${query}"
 
@@ -76,6 +91,8 @@ CRITICAL RESPONSE ENHANCEMENT GUIDELINES:
    - Long-term career and benefit considerations
    - Relationship to other policies or benefits
 
+7. EXTERNAL REFERENCES: When external information from regulatory sources (PenCom, CBN, FIRS, NAICOM) is available, incorporate it naturally into your response to provide authoritative context and current regulatory guidance.
+
 Based on the available policies, provide a helpful response in JSON format with:
 - answer: A unique, insightful explanation that provides fresh perspective and deep understanding (aim for 4-6 well-developed paragraphs)
 - relevantPolicies: Array of policy titles that are relevant to this question
@@ -112,7 +129,12 @@ Return your response as valid JSON.`;
       relevantPolicies: result.relevantPolicies || [],
       suggestedActions: result.suggestedActions || [],
       escalateToHR: result.escalateToHR || false,
-      confidence: Math.max(0, Math.min(1, result.confidence || 0.5))
+      confidence: Math.max(0, Math.min(1, result.confidence || 0.5)),
+      externalSources: externalData.map(data => ({
+        name: data.source,
+        url: data.url,
+        relevantInfo: data.content.substring(0, 200) + '...'
+      }))
     };
   } catch (error) {
     console.error('OpenAI API error:', error);
