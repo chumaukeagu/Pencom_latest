@@ -1,8 +1,17 @@
 import OpenAI from "openai";
 
-// the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
-const openai = new OpenAI({ 
-  apiKey: process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY_ENV_VAR || "your-api-key-here"
+// Azure OpenAI configuration
+const isAzure = process.env.AZURE_OPENAI_ENDPOINT && process.env.AZURE_OPENAI_DEPLOYMENT_NAME;
+
+const openai = new OpenAI({
+  apiKey: process.env.AZURE_OPENAI_API_KEY || process.env.OPENAI_API_KEY || "your-api-key-here",
+  baseURL: isAzure 
+    ? `${process.env.AZURE_OPENAI_ENDPOINT}/openai/deployments/${process.env.AZURE_OPENAI_DEPLOYMENT_NAME}`
+    : undefined,
+  defaultQuery: isAzure ? { 'api-version': '2024-06-01' } : {},
+  defaultHeaders: isAzure 
+    ? { 'api-key': process.env.AZURE_OPENAI_API_KEY || process.env.OPENAI_API_KEY || "your-api-key-here" }
+    : {},
 });
 
 export interface PolicyResponse {
@@ -46,7 +55,7 @@ Guidelines:
 Return your response as valid JSON.`;
 
     const response = await openai.chat.completions.create({
-      model: "gpt-4o",
+      model: process.env.AZURE_OPENAI_DEPLOYMENT_NAME || "gpt-4",
       messages: [
         {
           role: "system",
@@ -82,7 +91,7 @@ export async function generateConversationTitle(messages: string[]): Promise<str
     const recentMessages = messages.slice(-3).join('\n');
     
     const response = await openai.chat.completions.create({
-      model: "gpt-4o",
+      model: process.env.AZURE_OPENAI_DEPLOYMENT_NAME || "gpt-4",
       messages: [
         {
           role: "system",
