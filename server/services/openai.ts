@@ -81,11 +81,12 @@ Return valid JSON with:
 
     let result;
     try {
-      result = JSON.parse(response.choices[0].message.content || '{}');
+      const rawContent = response.choices[0].message.content || '{}';
+      result = JSON.parse(rawContent);
     } catch (parseError) {
       console.error('JSON parsing error:', parseError);
       console.error('Raw response:', response.choices[0].message.content);
-      // Return a fallback response
+      // Return a fallback response that matches the expected format
       result = {
         answer: "I'm having trouble processing your request right now. Please try again.",
         relevantPolicies: [],
@@ -93,6 +94,14 @@ Return valid JSON with:
         escalateToHR: false,
         confidence: 0.3
       };
+    }
+    
+    // Ensure arrays are properly initialized
+    if (!Array.isArray(result.relevantPolicies)) {
+      result.relevantPolicies = [];
+    }
+    if (!Array.isArray(result.suggestedActions)) {
+      result.suggestedActions = [];
     }
     
     return {
@@ -109,7 +118,15 @@ Return valid JSON with:
     };
   } catch (error) {
     console.error('OpenAI API error:', error);
-    throw new Error('Failed to interpret policy query: ' + (error as Error).message);
+    // Return a fallback response instead of throwing
+    return {
+      answer: "I'm having trouble processing your request right now. Please try again.",
+      relevantPolicies: [],
+      suggestedActions: ["Try rephrasing your question"],
+      escalateToHR: false,
+      confidence: 0.3,
+      externalSources: []
+    };
   }
 }
 
