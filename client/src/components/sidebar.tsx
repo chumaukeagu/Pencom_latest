@@ -1,0 +1,241 @@
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Link, useLocation } from "wouter";
+import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { 
+  MessageCircle, 
+  Search, 
+  FileText, 
+  History, 
+  HelpCircle,
+  Plus,
+  Calendar,
+  Heart,
+  GraduationCap,
+  Phone,
+  Trash2,
+  Users
+} from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import type { Conversation } from "@shared/schema";
+
+interface SidebarProps {
+  currentConversationId: number | null;
+  onMobileClose?: () => void;
+}
+
+export default function Sidebar({ currentConversationId, onMobileClose }: SidebarProps) {
+  const [, setLocation] = useLocation();
+  const [searchQuery, setSearchQuery] = useState("");
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const { data: conversations = [] } = useQuery<Conversation[]>({
+    queryKey: ["/api/conversations"],
+  });
+
+  const createConversationMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/conversations", {
+        title: "New Conversation"
+      });
+      return response.json();
+    },
+    onSuccess: (newConversation) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/conversations"] });
+      setLocation(`/chat/${newConversation.id}`);
+      onMobileClose?.();
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to create new conversation",
+        variant: "destructive"
+      });
+    }
+  });
+
+  const deleteConversationMutation = useMutation({
+    mutationFn: async (conversationId: number) => {
+      await apiRequest("DELETE", `/api/conversations/${conversationId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/conversations"] });
+      if (currentConversationId) {
+        setLocation("/");
+      }
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to delete conversation",
+        variant: "destructive"
+      });
+    }
+  });
+
+  const filteredConversations = conversations.filter(conv =>
+    conv.title.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const handleNewChat = () => {
+    createConversationMutation.mutate();
+  };
+
+  const handleDeleteConversation = (e: React.MouseEvent, conversationId: number) => {
+    e.preventDefault();
+    e.stopPropagation();
+    deleteConversationMutation.mutate(conversationId);
+  };
+
+  return (
+    <div className="h-full flex flex-col">
+      {/* Header */}
+      <div className="p-6 border-b border-gray-200">
+        <div className="flex items-center space-x-3">
+          <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
+            <Users className="h-5 w-5 text-white" />
+          </div>
+          <div>
+            <h1 className="text-xl font-semibold text-foreground">HR Assistant</h1>
+            <p className="text-sm text-muted-foreground">Policy & Support</p>
+          </div>
+        </div>
+      </div>
+
+      {/* New Chat Button */}
+      <div className="p-4 border-b border-gray-200">
+        <Button 
+          onClick={handleNewChat}
+          disabled={createConversationMutation.isPending}
+          className="w-full"
+        >
+          <Plus className="h-4 w-4 mr-2" />
+          New Conversation
+        </Button>
+      </div>
+
+      {/* Navigation Menu */}
+      <nav className="p-4 space-y-2">
+        <Link 
+          href="/"
+          className={`flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors ${
+            !currentConversationId ? 'bg-blue-50 text-primary' : 'text-muted-foreground hover:bg-gray-50'
+          }`}
+          onClick={onMobileClose}
+        >
+          <MessageCircle className="h-4 w-4" />
+          <span className="font-medium">Chat Assistant</span>
+        </Link>
+        
+        <div className="flex items-center space-x-3 px-4 py-3 text-muted-foreground">
+          <Search className="h-4 w-4" />
+          <span>Policy Search</span>
+        </div>
+        
+        <div className="flex items-center space-x-3 px-4 py-3 text-muted-foreground">
+          <FileText className="h-4 w-4" />
+          <span>Document Library</span>
+        </div>
+        
+        <div className="flex items-center space-x-3 px-4 py-3 text-muted-foreground">
+          <History className="h-4 w-4" />
+          <span>Conversation History</span>
+        </div>
+        
+        <div className="flex items-center space-x-3 px-4 py-3 text-muted-foreground">
+          <HelpCircle className="h-4 w-4" />
+          <span>FAQ</span>
+        </div>
+      </nav>
+
+      {/* Conversations List */}
+      <div className="flex-1 p-4">
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-medium text-foreground">Recent Conversations</h3>
+            <Badge variant="secondary" className="text-xs">
+              {conversations.length}
+            </Badge>
+          </div>
+          
+          {conversations.length > 0 && (
+            <Input
+              placeholder="Search conversations..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="text-sm"
+            />
+          )}
+          
+          <ScrollArea className="h-64">
+            <div className="space-y-2">
+              {filteredConversations.map((conversation) => (
+                <Card key={conversation.id} className="p-0">
+                  <Link 
+                    href={`/chat/${conversation.id}`}
+                    className={`block p-3 hover:bg-gray-50 transition-colors ${
+                      currentConversationId === conversation.id ? 'bg-blue-50' : ''
+                    }`}
+                    onClick={onMobileClose}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-foreground truncate">
+                          {conversation.title}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {new Date(conversation.updatedAt).toLocaleDateString()}
+                        </p>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={(e) => handleDeleteConversation(e, conversation.id)}
+                        className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  </Link>
+                </Card>
+              ))}
+            </div>
+          </ScrollArea>
+        </div>
+      </div>
+
+      {/* Quick Actions */}
+      <div className="p-4 border-t border-gray-200">
+        <div className="space-y-3">
+          <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+            Quick Actions
+          </h3>
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="outline" size="sm" className="h-auto p-3 flex-col">
+              <Calendar className="h-4 w-4 mb-1" />
+              <span className="text-xs">Leave Request</span>
+            </Button>
+            <Button variant="outline" size="sm" className="h-auto p-3 flex-col">
+              <Heart className="h-4 w-4 mb-1" />
+              <span className="text-xs">Benefits</span>
+            </Button>
+            <Button variant="outline" size="sm" className="h-auto p-3 flex-col">
+              <GraduationCap className="h-4 w-4 mb-1" />
+              <span className="text-xs">Training</span>
+            </Button>
+            <Button variant="outline" size="sm" className="h-auto p-3 flex-col">
+              <Phone className="h-4 w-4 mb-1" />
+              <span className="text-xs">Contact HR</span>
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

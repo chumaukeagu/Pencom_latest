@@ -1,0 +1,96 @@
+# HR Policy Assistant
+
+## Overview
+
+This is a full-stack web application that serves as an HR Policy Assistant, built with React frontend and Express backend. The application allows employees to ask questions about company policies and receive AI-powered responses. It features a chat interface where users can interact with an AI assistant that references company policy documents to provide accurate and helpful answers.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+- **Framework**: React 18 with TypeScript
+- **Build Tool**: Vite for fast development and optimized builds
+- **Styling**: Tailwind CSS with shadcn/ui component library
+- **State Management**: TanStack Query (React Query) for server state management
+- **Routing**: Wouter for lightweight client-side routing
+- **UI Components**: Radix UI primitives with custom styling via shadcn/ui
+
+### Backend Architecture
+- **Framework**: Express.js with TypeScript
+- **Runtime**: Node.js with ESM modules
+- **Database**: PostgreSQL with Drizzle ORM
+- **Database Provider**: Neon serverless PostgreSQL
+- **File Upload**: Multer for handling document uploads
+- **AI Integration**: OpenAI API for policy interpretation and conversation
+
+### Key Components
+
+#### Database Schema
+- **Conversations**: Store chat sessions with titles and timestamps
+- **Messages**: Store individual messages within conversations (user/AI)
+- **Policies**: Store company policy documents with metadata
+
+#### Core Features
+1. **Chat Interface**: Real-time conversation with AI assistant
+2. **Policy Management**: Upload and manage company policy documents
+3. **Document Search**: Search through policy documents
+4. **AI-Powered Responses**: Structured responses with relevant policies and suggested actions
+
+## Data Flow
+
+1. **User Interaction**: User asks a question through the chat interface
+2. **Message Storage**: User message is stored in the database
+3. **Policy Retrieval**: Relevant policies are retrieved from the database
+4. **AI Processing**: OpenAI API processes the query with policy context
+5. **Response Generation**: AI generates structured response with:
+   - Direct answer to the question
+   - Relevant policy references
+   - Suggested actions
+   - Escalation recommendations
+6. **Response Storage**: AI response is stored and displayed to user
+
+## External Dependencies
+
+### Production Dependencies
+- **@neondatabase/serverless**: Neon PostgreSQL serverless driver
+- **drizzle-orm**: Type-safe ORM for database operations
+- **openai**: Official OpenAI API client
+- **@tanstack/react-query**: Server state management
+- **@radix-ui/***: Headless UI components
+- **tailwindcss**: Utility-first CSS framework
+- **multer**: File upload middleware
+- **wouter**: Lightweight routing library
+
+### Development Dependencies
+- **tsx**: TypeScript execution engine
+- **vite**: Build tool and development server
+- **esbuild**: Fast JavaScript bundler
+- **drizzle-kit**: Database migration tool
+
+## Deployment Strategy
+
+### Build Process
+1. **Frontend Build**: Vite builds the React application to `dist/public`
+2. **Backend Build**: esbuild bundles the Express server to `dist/index.js`
+3. **Database Migrations**: Drizzle Kit handles database schema migrations
+
+### Environment Configuration
+- **Development**: Uses tsx for TypeScript execution and Vite dev server
+- **Production**: Runs compiled JavaScript with Node.js
+- **Database**: Requires `DATABASE_URL` environment variable for PostgreSQL connection
+- **AI Service**: Requires `OPENAI_API_KEY` for AI functionality
+
+### Key Architectural Decisions
+
+1. **Database Choice**: PostgreSQL chosen for robust relational data handling and full-text search capabilities
+2. **ORM Selection**: Drizzle ORM selected for type safety and SQL-like query building
+3. **AI Integration**: OpenAI API integration for natural language processing and policy interpretation
+4. **State Management**: TanStack Query chosen for efficient server state caching and synchronization
+5. **Component Library**: shadcn/ui chosen for consistent, accessible UI components
+6. **File Structure**: Monorepo structure with shared schema between client and server
+7. **Storage Strategy**: Implements both in-memory storage for development and database storage for production
+
+The application follows a clean separation of concerns with the frontend handling user interaction and display, while the backend manages data persistence, AI integration, and business logic. The shared schema ensures type safety across the full stack.
