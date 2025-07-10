@@ -8,6 +8,7 @@ import PolicySearch from "@/pages/policy-search";
 import DocumentLibrary from "@/pages/document-library";
 import ConversationHistory from "@/pages/conversation-history";
 import FAQ from "@/pages/faq";
+import ExternalSources from "@/pages/external-sources";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -19,6 +20,7 @@ function Router() {
       <Route path="/document-library" component={DocumentLibrary} />
       <Route path="/conversation-history" component={ConversationHistory} />
       <Route path="/faq" component={FAQ} />
+      <Route path="/external-sources" component={ExternalSources} />
       <Route component={NotFound} />
     </Switch>
   );

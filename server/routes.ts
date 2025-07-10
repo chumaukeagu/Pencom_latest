@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { interpretPolicyQuery, generateConversationTitle } from "./services/openai";
+import { externalDataService } from "./services/external-data";
 import { insertConversationSchema, insertMessageSchema, insertPolicySchema } from "@shared/schema";
 import multer from "multer";
 
@@ -191,6 +192,71 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
     } catch (error) {
       res.status(500).json({ message: "Failed to delete policy" });
+    }
+  });
+
+  // External Data Sources Management
+  
+  // Get all external sources
+  app.get("/api/external-sources", async (req, res) => {
+    try {
+      const sources = externalDataService.getExternalSources();
+      res.json(sources);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch external sources" });
+    }
+  });
+
+  // Add external source
+  app.post("/api/external-sources", async (req, res) => {
+    try {
+      const { name, url, description, category, isActive, searchKeywords } = req.body;
+      
+      if (!name || !url || !description || !category) {
+        return res.status(400).json({ message: "Name, URL, description, and category are required" });
+      }
+
+      const source = {
+        id: name.toLowerCase().replace(/\s+/g, '-') + '-' + Date.now(),
+        name,
+        url,
+        description,
+        category,
+        isActive: isActive !== undefined ? isActive : true,
+        searchKeywords: Array.isArray(searchKeywords) ? searchKeywords : []
+      };
+
+      externalDataService.addExternalSource(source);
+      res.status(201).json(source);
+    } catch (error) {
+      console.error('External source creation error:', error);
+      res.status(500).json({ message: "Failed to add external source" });
+    }
+  });
+
+  // Update external source
+  app.put("/api/external-sources/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updates = req.body;
+      
+      externalDataService.updateExternalSource(id, updates);
+      res.json({ message: "External source updated successfully" });
+    } catch (error) {
+      console.error('External source update error:', error);
+      res.status(500).json({ message: "Failed to update external source" });
+    }
+  });
+
+  // Delete external source
+  app.delete("/api/external-sources/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      externalDataService.removeExternalSource(id);
+      res.json({ message: "External source deleted successfully" });
+    } catch (error) {
+      console.error('External source deletion error:', error);
+      res.status(500).json({ message: "Failed to delete external source" });
     }
   });
 

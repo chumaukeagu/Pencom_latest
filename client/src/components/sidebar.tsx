@@ -18,7 +18,8 @@ import {
   GraduationCap,
   Phone,
   Trash2,
-  Users
+  Users,
+  Globe
 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -172,6 +173,15 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
         >
           <HelpCircle className="h-4 w-4" />
           <span>FAQ</span>
+        </Link>
+        
+        <Link 
+          href="/external-sources"
+          className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
+          onClick={onMobileClose}
+        >
+          <Globe className="h-4 w-4" />
+          <span>External Sources</span>
         </Link>
       </nav>
 

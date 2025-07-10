@@ -56,16 +56,6 @@ export const defaultExternalSources: ExternalDataSource[] = [
     category: 'Insurance',
     isActive: true,
     searchKeywords: ['insurance', 'pension', 'life', 'annuity', 'coverage']
-  },
-  // Add your new external sources here
-  {
-    id: 'your-website-id',
-    name: 'Your Website Name',
-    url: 'https://your-website.com',
-    description: 'Description of what this website provides',
-    category: 'Your Category',
-    isActive: true,
-    searchKeywords: ['keyword1', 'keyword2', 'keyword3']
   }
 ];
 
