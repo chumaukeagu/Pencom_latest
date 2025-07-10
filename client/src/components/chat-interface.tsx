@@ -114,7 +114,19 @@ export default function ChatInterface({ conversationId, onMobileTogglePolicy }: 
     "How do I request vacation time?",
     "What's our pension contribution policy?",
     "How does the performance review process work?",
-    "What training opportunities are available?"
+    "What training opportunities are available?",
+    "How do I apply for study leave?",
+    "What are the retirement benefits for PenCom staff?",
+    "How can I update my personal information?",
+    "What's the procedure for medical leave?",
+    "How do I submit expense claims?",
+    "What are the promotion criteria?",
+    "How to request salary certificate?",
+    "What's the remote work policy?",
+    "How do I access my payslips?",
+    "What are the maternity/paternity leave benefits?",
+    "How to report workplace issues?",
+    "What's the policy on overtime compensation?"
   ];
 
   const handleSuggestedQuestion = (question: string) => {
