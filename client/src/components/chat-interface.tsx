@@ -130,7 +130,7 @@ export default function ChatInterface({ conversationId, onMobileTogglePolicy }: 
             <img 
               src={logoPath} 
               alt="National Pension Commission" 
-              className="w-8 h-8 object-contain"
+              className="w-16 h-16 object-contain"
             />
             <div>
               <h2 className="text-2xl font-semibold text-foreground">PenCom HR Policy Assistant</h2>
