@@ -110,7 +110,7 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
                     {parsedContent.suggestedActions.map((action, index) => (
                       <li key={index} className="text-sm text-muted-foreground flex items-start">
                         <span className="w-2 h-2 bg-primary rounded-full mt-2 mr-2 flex-shrink-0"></span>
-                        {action}
+                        {typeof action === 'string' ? action : action.description || action.toString()}
                       </li>
                     ))}
                   </ul>

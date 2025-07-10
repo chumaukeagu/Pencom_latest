@@ -57,6 +57,14 @@ Preferred communication style: Simple, everyday language.
   - Added external sources display in chat interface with clickable links
   - Enhanced prompt to incorporate external regulatory information naturally
   - Simulated realistic content from Nigerian pension regulatory authorities
+- **Built comprehensive external sources management UI:**
+  - Created External Sources page with full CRUD operations for managing external websites
+  - Added forms for adding/editing external data sources with validation
+  - Implemented toggle switches for activating/deactivating sources
+  - Added backend API routes for external sources management (GET, POST, PUT, DELETE)
+  - Created navigation menu item in sidebar with Globe icon
+  - Added keyword-based search configuration system for determining when sources are referenced
+  - Fixed React rendering error in message bubble component for suggested actions display
 
 ## System Architecture
 
