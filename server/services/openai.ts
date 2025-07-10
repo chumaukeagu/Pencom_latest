@@ -46,7 +46,7 @@ export async function interpretPolicyQuery(
         ).join('\n\n')}`
       : '';
 
-    const prompt = `HR advisor at PenCom. Answer in 30 words maximum.
+    const prompt = `HR advisor at PenCom. Answer in 15 words maximum.
 
 Context:
 ${policyContext}${externalContext}
@@ -54,9 +54,9 @@ ${policyContext}${externalContext}
 Question: "${query}"
 
 Return JSON with:
-- answer: Max 30 words
+- answer: Max 15 words only
 - relevantPolicies: Policy titles
-- suggestedActions: 1-2 actions max
+- suggestedActions: 1 action max
 - escalateToHR: true/false
 - confidence: 0-1`;
 
@@ -73,8 +73,8 @@ Return JSON with:
         }
       ],
       response_format: { type: "json_object" },
-      temperature: 0.5,
-      max_tokens: 150
+      temperature: 0.3,
+      max_tokens: 80
     });
 
     const result = JSON.parse(response.choices[0].message.content || '{}');
