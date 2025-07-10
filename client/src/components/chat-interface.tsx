@@ -132,7 +132,10 @@ export default function ChatInterface({ conversationId, onMobileTogglePolicy }: 
               alt="National Pension Commission" 
               className="w-30 h-30 object-contain"
             />
-
+            <div>
+              <h2 className="text-2xl font-semibold text-foreground">PenCom HR Assistant</h2>
+              <p className="text-sm text-muted-foreground">Policy & Support</p>
+            </div>
           </div>
           <div className="flex items-center space-x-4">
             <Button
