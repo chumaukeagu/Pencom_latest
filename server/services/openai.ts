@@ -46,28 +46,27 @@ export async function interpretPolicyQuery(
         ).join('\n\n')}`
       : '';
 
-    const prompt = `You are an experienced HR advisor at the National Pension Commission (PenCom). Provide clear, concise, and helpful responses to employee questions.
+    const prompt = `You are an HR advisor at PenCom. Give brief, direct answers to employee questions.
 
-Context - Available Company Policies:
+Context:
 ${policyContext}${externalContext}
 
-Employee Question: "${query}"
+Question: "${query}"
 
-RESPONSE GUIDELINES:
-- Keep responses brief and to the point (2-3 short paragraphs maximum)
-- Focus on the most important information and key actions
-- Use simple, clear language without unnecessary elaboration
-- Include practical next steps that are specific and actionable
-- Reference external sources when available for additional context
+REQUIREMENTS:
+- Answer in 1-2 short paragraphs only
+- Be direct and specific
+- No unnecessary details or elaboration
+- Include only essential information
 
-Return your response as valid JSON with:
-- answer: A clear, concise explanation (2-3 paragraphs max)
-- relevantPolicies: Array of relevant policy titles
-- suggestedActions: Array of specific next steps (3-5 items max)
-- escalateToHR: Boolean if direct HR contact is needed
-- confidence: Number between 0-1 for answer confidence
+Return JSON with:
+- answer: Brief, direct response (1-2 paragraphs max)
+- relevantPolicies: Relevant policy titles
+- suggestedActions: Key next steps (2-3 items max)
+- escalateToHR: true/false if HR contact needed
+- confidence: 0-1 confidence level
 
-Keep everything brief and focused on what the employee needs to know.`;
+Keep it short and actionable.`;
 
     const response = await openai.chat.completions.create({
       model: process.env.AZURE_OPENAI_DEPLOYMENT_NAME || "gpt-4",
@@ -82,8 +81,8 @@ Keep everything brief and focused on what the employee needs to know.`;
         }
       ],
       response_format: { type: "json_object" },
-      temperature: 0.7,
-      max_tokens: 800
+      temperature: 0.6,
+      max_tokens: 400
     });
 
     const result = JSON.parse(response.choices[0].message.content || '{}');
