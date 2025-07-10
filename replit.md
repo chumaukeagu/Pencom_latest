@@ -31,6 +31,12 @@ Preferred communication style: Simple, everyday language.
   - Conversation History page with date-based grouping and search
   - FAQ page with categorized questions and expandable answers
 - All sidebar navigation buttons now functional with proper routing
+- **Migrated to persistent PostgreSQL database storage:**
+  - Replaced in-memory storage with PostgreSQL database
+  - Implemented DatabaseStorage class with full CRUD operations
+  - Added automatic database initialization with sample PenCom policies
+  - All uploaded documents and conversation history now persist across server restarts
+  - Fixed cache invalidation for proper UI updates after document uploads
 
 ## System Architecture
 
@@ -111,10 +117,10 @@ Preferred communication style: Simple, everyday language.
 
 1. **Database Choice**: PostgreSQL chosen for robust relational data handling and full-text search capabilities
 2. **ORM Selection**: Drizzle ORM selected for type safety and SQL-like query building
-3. **AI Integration**: OpenAI API integration for natural language processing and policy interpretation
+3. **AI Integration**: Azure OpenAI API integration for natural language processing and policy interpretation
 4. **State Management**: TanStack Query chosen for efficient server state caching and synchronization
 5. **Component Library**: shadcn/ui chosen for consistent, accessible UI components
 6. **File Structure**: Monorepo structure with shared schema between client and server
-7. **Storage Strategy**: Implements both in-memory storage for development and database storage for production
+7. **Storage Strategy**: PostgreSQL database storage with persistent data across server restarts
 
 The application follows a clean separation of concerns with the frontend handling user interaction and display, while the backend manages data persistence, AI integration, and business logic. The shared schema ensures type safety across the full stack.

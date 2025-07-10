@@ -9,6 +9,8 @@ import {
   type InsertMessage, 
   type InsertPolicy 
 } from "@shared/schema";
+import { db } from "./db";
+import { eq, desc, ilike, or } from "drizzle-orm";
 
 export interface IStorage {
   // Conversations
@@ -217,4 +219,104 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+export class DatabaseStorage implements IStorage {
+  async getConversation(id: number): Promise<Conversation | undefined> {
+    const [conversation] = await db.select().from(conversations).where(eq(conversations.id, id));
+    return conversation || undefined;
+  }
+
+  async createConversation(insertConversation: InsertConversation): Promise<Conversation> {
+    const [conversation] = await db
+      .insert(conversations)
+      .values(insertConversation)
+      .returning();
+    return conversation;
+  }
+
+  async getConversations(): Promise<Conversation[]> {
+    return await db.select().from(conversations).orderBy(desc(conversations.updatedAt));
+  }
+
+  async updateConversation(id: number, updates: Partial<Conversation>): Promise<Conversation | undefined> {
+    const [conversation] = await db
+      .update(conversations)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(conversations.id, id))
+      .returning();
+    return conversation || undefined;
+  }
+
+  async deleteConversation(id: number): Promise<boolean> {
+    const result = await db.delete(conversations).where(eq(conversations.id, id));
+    await this.deleteMessagesByConversation(id);
+    return result.rowCount > 0;
+  }
+
+  async createMessage(insertMessage: InsertMessage): Promise<Message> {
+    const [message] = await db
+      .insert(messages)
+      .values(insertMessage)
+      .returning();
+    return message;
+  }
+
+  async getMessagesByConversation(conversationId: number): Promise<Message[]> {
+    return await db
+      .select()
+      .from(messages)
+      .where(eq(messages.conversationId, conversationId))
+      .orderBy(messages.createdAt);
+  }
+
+  async deleteMessagesByConversation(conversationId: number): Promise<boolean> {
+    const result = await db.delete(messages).where(eq(messages.conversationId, conversationId));
+    return true;
+  }
+
+  async createPolicy(insertPolicy: InsertPolicy): Promise<Policy> {
+    const [policy] = await db
+      .insert(policies)
+      .values(insertPolicy)
+      .returning();
+    return policy;
+  }
+
+  async getPolicies(): Promise<Policy[]> {
+    return await db.select().from(policies).orderBy(desc(policies.updatedAt));
+  }
+
+  async getPolicy(id: number): Promise<Policy | undefined> {
+    const [policy] = await db.select().from(policies).where(eq(policies.id, id));
+    return policy || undefined;
+  }
+
+  async searchPolicies(query: string): Promise<Policy[]> {
+    return await db
+      .select()
+      .from(policies)
+      .where(
+        or(
+          ilike(policies.title, `%${query}%`),
+          ilike(policies.content, `%${query}%`),
+          ilike(policies.category, `%${query}%`)
+        )
+      )
+      .orderBy(desc(policies.updatedAt));
+  }
+
+  async updatePolicy(id: number, updates: Partial<Policy>): Promise<Policy | undefined> {
+    const [policy] = await db
+      .update(policies)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(policies.id, id))
+      .returning();
+    return policy || undefined;
+  }
+
+  async deletePolicy(id: number): Promise<boolean> {
+    const result = await db.delete(policies).where(eq(policies.id, id));
+    return result.rowCount > 0;
+  }
+}
+
+export const storage = new DatabaseStorage();
