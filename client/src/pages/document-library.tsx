@@ -10,6 +10,7 @@ import { Separator } from "@/components/ui/separator";
 import DocumentUpload from "@/components/document-upload";
 import { Link } from "wouter";
 import logoPath from "@assets/PenComlogo_1752146298998.png";
+import Footer from "@/components/footer";
 
 interface Policy {
   id: number;
@@ -51,30 +52,31 @@ export default function DocumentLibrary() {
   };
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-3">
-          <FileText className="h-6 w-6 text-primary" />
-          <h1 className="text-3xl font-bold">Document Library</h1>
+    <div className="min-h-screen flex flex-col">
+      <div className="container mx-auto p-6 space-y-6 flex-1">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-3">
+            <FileText className="h-6 w-6 text-primary" />
+            <h1 className="text-3xl font-bold">Document Library</h1>
+          </div>
+          <div className="flex items-center space-x-4">
+            <Button onClick={() => setShowUpload(true)}>
+              <Upload className="h-4 w-4 mr-2" />
+              Upload Document
+            </Button>
+            <Link href="/" className="flex items-center space-x-3 hover:opacity-80 transition-opacity">
+              <img 
+                src={logoPath} 
+                alt="National Pension Commission" 
+                className="w-16 h-16 object-contain"
+              />
+              <div>
+                <h2 className="text-lg font-semibold text-foreground">PenCom HR Assistant</h2>
+                <p className="text-sm text-muted-foreground">Policy & Support</p>
+              </div>
+            </Link>
+          </div>
         </div>
-        <div className="flex items-center space-x-4">
-          <Button onClick={() => setShowUpload(true)}>
-            <Upload className="h-4 w-4 mr-2" />
-            Upload Document
-          </Button>
-          <Link href="/" className="flex items-center space-x-3 hover:opacity-80 transition-opacity">
-            <img 
-              src={logoPath} 
-              alt="National Pension Commission" 
-              className="w-16 h-16 object-contain"
-            />
-            <div>
-              <h2 className="text-lg font-semibold text-foreground">PenCom HR Assistant</h2>
-              <p className="text-sm text-muted-foreground">Policy & Support</p>
-            </div>
-          </Link>
-        </div>
-      </div>
 
       {/* Search and Filter */}
       <Card>
@@ -232,6 +234,8 @@ export default function DocumentLibrary() {
           onUpload={handleUploadComplete}
         />
       )}
+      </div>
+      <Footer />
     </div>
   );
 }

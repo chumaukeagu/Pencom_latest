@@ -9,6 +9,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Link } from "wouter";
 import logoPath from "@assets/PenComlogo_1752146298998.png";
+import Footer from "@/components/footer";
 
 interface Conversation {
   id: number;
@@ -78,7 +79,8 @@ export default function ConversationHistory() {
   };
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <div className="min-h-screen flex flex-col">
+      <div className="container mx-auto p-6 space-y-6 flex-1">
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-3">
           <History className="h-6 w-6 text-primary" />
@@ -234,6 +236,8 @@ export default function ConversationHistory() {
           </ScrollArea>
         </CardContent>
       </Card>
+      </div>
+      <Footer />
     </div>
   );
 }

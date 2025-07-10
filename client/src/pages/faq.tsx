@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { HelpCircle, Search, MessageCircle, FileText, Calendar, Users } from "lucide-react";
 import { Link } from "wouter";
 import logoPath from "@assets/PenComlogo_1752146298998.png";
+import Footer from "@/components/footer";
 
 interface FAQItem {
   id: string;
@@ -106,7 +107,8 @@ export default function FAQ() {
   const categories = Array.from(new Set(faqItems.map(item => item.category)));
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <div className="min-h-screen flex flex-col">
+      <div className="container mx-auto p-6 space-y-6 flex-1">
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-3">
           <HelpCircle className="h-6 w-6 text-primary" />
@@ -304,6 +306,8 @@ export default function FAQ() {
           </div>
         </CardContent>
       </Card>
+      </div>
+      <Footer />
     </div>
   );
 }
