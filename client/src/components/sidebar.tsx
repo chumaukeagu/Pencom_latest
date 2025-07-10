@@ -106,10 +106,7 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
               className="w-24 h-24 object-contain"
             />
           </div>
-          <div>
-            <h1 className="text-xl font-semibold text-foreground">PenCom HR Assistant</h1>
-            <p className="text-sm text-muted-foreground">Policy & Support</p>
-          </div>
+
         </div>
       </div>
 
