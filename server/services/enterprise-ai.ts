@@ -16,15 +16,19 @@ export class EnterpriseAIService {
   // Main AI interpretation with multi-departmental context
   static async interpretQuery(
     query: string,
-    userContext: UserContext,
+    userContext: UserContext | null = null,
     intent: string = "query"
   ): Promise<EnhancedAIResponse> {
     try {
-      // Check intent permissions
-      await this.validateIntentPermission(userContext, intent);
+      // Check intent permissions only if user context exists
+      if (userContext) {
+        await this.validateIntentPermission(userContext, intent);
+      }
 
       // Get department-specific context
-      const departmentContext = await this.getDepartmentContext(userContext);
+      const departmentContext = userContext 
+        ? await this.getDepartmentContext(userContext)
+        : null;
       
       // Get relevant policies with access control
       const relevantPolicies = await this.getAccessiblePolicies(userContext, query);
@@ -33,7 +37,9 @@ export class EnterpriseAIService {
       const externalData = await this.getExternalData(userContext, query);
       
       // Get database results if requested
-      const databaseResults = await this.getDatabaseResults(userContext, query, intent);
+      const databaseResults = userContext 
+        ? await this.getDatabaseResults(userContext, query, intent)
+        : [];
 
       // Generate AI response with enhanced context
       const aiResponse = await this.generateEnhancedResponse(
@@ -126,27 +132,33 @@ export class EnterpriseAIService {
   }
 
   // Get policies accessible to user with proper access control
-  private static async getAccessiblePolicies(userContext: UserContext, query: string) {
-    const policies = await db
+  private static async getAccessiblePolicies(userContext: UserContext | null, query: string) {
+    const allPolicies = await db
       .select()
-      .from(policies)
-      .where(
-        or(
-          eq(policies.accessLevel, "public"),
-          and(
-            eq(policies.accessLevel, "department"),
-            eq(policies.departmentId, userContext.departmentId)
-          ),
-          and(
-            eq(policies.accessLevel, "restricted"),
-            eq(policies.departmentId, userContext.departmentId)
-            // Additional security clearance check would go here
-          )
-        )
-      );
+      .from(policies);
+    
+    // If no user context, only return public policies
+    if (!userContext) {
+      return allPolicies.filter(policy => policy.accessLevel === "public" || !policy.accessLevel);
+    }
+    
+    // For authenticated users, apply proper access control
+    const accessiblePolicies = allPolicies.filter(policy => {
+      if (policy.accessLevel === "public" || !policy.accessLevel) {
+        return true;
+      }
+      if (policy.accessLevel === "department" && policy.departmentId === userContext.departmentId) {
+        return true;
+      }
+      if (policy.accessLevel === "restricted" && policy.departmentId === userContext.departmentId) {
+        // Additional security clearance check would go here
+        return true;
+      }
+      return false;
+    });
 
     // Filter policies based on query relevance
-    const relevantPolicies = policies.filter(policy => {
+    const relevantPolicies = accessiblePolicies.filter(policy => {
       const searchText = `${policy.title} ${policy.content}`.toLowerCase();
       const queryWords = query.toLowerCase().split(' ');
       return queryWords.some(word => searchText.includes(word));
@@ -156,22 +168,24 @@ export class EnterpriseAIService {
   }
 
   // Get external data with department permissions
-  private static async getExternalData(userContext: UserContext, query: string) {
+  private static async getExternalData(userContext: UserContext | null, query: string) {
     try {
       const sources = await db
         .select()
         .from(externalSources)
-        .where(
-          and(
-            eq(externalSources.isActive, true),
-            or(
-              eq(externalSources.departmentId, userContext.departmentId),
-              eq(externalSources.departmentId, null) // Global sources
-            )
-          )
-        );
+        .where(eq(externalSources.isActive, true));
 
-      const externalData = await externalDataService.getRelevantData(query, sources);
+      // Filter sources based on user context
+      const accessibleSources = sources.filter(source => {
+        if (!userContext) {
+          // Guest users can only access global sources
+          return source.departmentId === null;
+        }
+        // Authenticated users can access their department and global sources
+        return source.departmentId === userContext.departmentId || source.departmentId === null;
+      });
+
+      const externalData = await externalDataService.getRelevantData(query, accessibleSources);
       return externalData;
     } catch (error) {
       console.error("Error fetching external data:", error);
@@ -231,7 +245,7 @@ export class EnterpriseAIService {
   // Generate enhanced AI response with all context
   private static async generateEnhancedResponse(
     query: string,
-    userContext: UserContext,
+    userContext: UserContext | null,
     departmentContext: any,
     relevantPolicies: any[],
     externalData: any[],
@@ -251,14 +265,16 @@ export class EnterpriseAIService {
       ? `Database Results:\n${databaseResults.map(r => `- ${r.source}: ${r.recordCount} records found`).join('\n')}`
       : '';
 
-    const departmentInfo = `Department: ${departmentContext.capabilities.specializations.join(', ')}`;
+    const departmentInfo = departmentContext 
+      ? `Department: ${departmentContext.capabilities.specializations.join(', ')}`
+      : 'Multi-Department Enterprise Assistant';
 
-    const prompt = `You are an enterprise AI assistant for a ${departmentInfo} department.
+    const prompt = `You are an enterprise AI assistant for PenCom${departmentContext ? ` specialized in ${departmentInfo}` : ''}.
     
 User Context:
-- Security Clearance: ${userContext.securityClearance}
+- Security Clearance: ${userContext?.securityClearance || 'Guest'}
 - Intent: ${intent}
-- Department Specializations: ${departmentContext.capabilities.specializations.join(', ')}
+- Department Specializations: ${departmentContext?.capabilities?.specializations?.join(', ') || 'All departments'}
 
 Available Context:
 ${policyContext}

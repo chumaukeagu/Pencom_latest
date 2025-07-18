@@ -67,19 +67,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Message content is required" });
       }
 
-      // For now, use a guest user context if no authentication is available
-      let userContext;
+      // For now, operate in guest mode without user context
+      let userContext = null;
       try {
         userContext = req.userContext || await getUserContext("guest");
       } catch (error) {
-        // Create a default user context for demo purposes
-        userContext = {
-          userId: "guest",
-          departmentId: 1, // Default to HR department
-          roleId: 4, // Default to Employee role
-          securityClearance: "basic",
-          permissions: ["basic-access"]
-        };
+        // No user context available - operate in guest mode
+        userContext = null;
       }
 
       // Save user message
@@ -88,7 +82,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         content,
         isUser: true,
         intent,
-        metadata: { userContext }
+        metadata: { userContext: userContext || "guest" }
       });
 
       // Get AI response using enterprise AI service
@@ -98,7 +92,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } catch (error) {
         console.error("Enterprise AI error, falling back to basic AI:", error);
         // Fallback to basic AI if enterprise AI fails
-        const policies = await storage.getPolicies(userContext.departmentId);
+        const policies = await storage.getPolicies();
         aiResponse = await interpretPolicyQuery(content, policies);
       }
       
@@ -108,7 +102,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         content: JSON.stringify(aiResponse),
         isUser: false,
         intent: "response",
-        metadata: { enhanced: true, departmentId: userContext.departmentId }
+        metadata: { enhanced: true, departmentId: userContext?.departmentId || null }
       });
 
       // Update conversation title if it's the first message
