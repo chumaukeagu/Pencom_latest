@@ -29,6 +29,7 @@ import {
   Settings,
   Zap
 } from "lucide-react";
+import logoPath from "@assets/PenComlogo_1752146298998.png";
 
 interface Document {
   id: number;
@@ -225,22 +226,30 @@ export default function DocumentSummarization() {
   const displayedDocuments = searchQuery.length > 2 ? searchResults : documents;
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Document Summarization</h1>
-          <p className="text-gray-600">AI-powered document analysis and summarization</p>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      {/* PenCom Logo and Header */}
+      <div className="text-center mb-8">
+        <div className="flex justify-center mb-4">
+          <img src={logoPath} alt="PenCom Logo" className="h-16 w-auto" />
         </div>
-        <div className="flex items-center gap-2">
-          <Badge variant="outline" className="flex items-center gap-1">
-            <Brain className="h-3 w-3" />
-            AI Powered
-          </Badge>
-          <Badge variant="outline" className="flex items-center gap-1">
-            <Sparkles className="h-3 w-3" />
-            Enterprise Ready
-          </Badge>
-        </div>
+        <h1 className="text-3xl font-bold text-gray-900 mb-2">Document Summarization</h1>
+        <p className="text-gray-600">AI-powered document analysis and summarization for PenCom</p>
+      </div>
+
+      {/* Features and Status */}
+      <div className="flex items-center justify-center gap-4 mb-6">
+        <Badge variant="outline" className="flex items-center gap-1">
+          <Brain className="h-3 w-3" />
+          AI Powered
+        </Badge>
+        <Badge variant="outline" className="flex items-center gap-1">
+          <Sparkles className="h-3 w-3" />
+          Enterprise Ready
+        </Badge>
+        <Badge variant="outline" className="flex items-center gap-1">
+          <BookOpen className="h-3 w-3" />
+          Policy Analysis
+        </Badge>
       </div>
 
       {/* Statistics Cards */}
