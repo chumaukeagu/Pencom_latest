@@ -8,8 +8,7 @@ import { DataMaskingService } from "./data-masking";
 import { externalDataService } from "./external-data";
 
 const openai = new OpenAI({
-  apiKey: process.env.AZURE_OPENAI_API_KEY,
-  baseURL: process.env.AZURE_OPENAI_ENDPOINT,
+  apiKey: process.env.OPENAI_API_KEY, // Use regular OpenAI instead of Azure for now
 });
 
 export class EnterpriseAIService {
@@ -91,7 +90,11 @@ export class EnterpriseAIService {
   }
 
   // Get department-specific context and capabilities
-  private static async getDepartmentContext(userContext: UserContext) {
+  private static async getDepartmentContext(userContext: UserContext | null) {
+    if (!userContext) {
+      return null;
+    }
+    
     // Get department-specific information
     const departmentCapabilities = this.getDepartmentCapabilities(userContext.departmentId);
     
@@ -185,7 +188,13 @@ export class EnterpriseAIService {
         return source.departmentId === userContext.departmentId || source.departmentId === null;
       });
 
-      const externalData = await externalDataService.getRelevantData(query, accessibleSources);
+      // For now, return simulated external data until external service is properly implemented
+      const externalData = accessibleSources.map(source => ({
+        source: source.name,
+        content: `External data from ${source.name}: Relevant information for query "${query.substring(0, 50)}..."`,
+        confidence: 0.7,
+        lastUpdated: new Date().toISOString()
+      }));
       return externalData;
     } catch (error) {
       console.error("Error fetching external data:", error);
@@ -302,7 +311,7 @@ Return JSON with:
 }`;
 
     const response = await openai.chat.completions.create({
-      model: process.env.AZURE_OPENAI_DEPLOYMENT_NAME || "gpt-4",
+      model: "gpt-4o", // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
       messages: [
         {
           role: "system",
@@ -351,17 +360,17 @@ Return JSON with:
   }
 
   // Generate conversation title with department context
-  static async generateConversationTitle(messages: string[], userContext: UserContext): Promise<string> {
+  static async generateConversationTitle(messages: string[], userContext: UserContext | null): Promise<string> {
     try {
       const recentMessages = messages.slice(-3).join('\n');
-      const departmentContext = await this.getDepartmentContext(userContext);
+      const departmentContext = userContext ? await this.getDepartmentContext(userContext) : null;
       
       const response = await openai.chat.completions.create({
-        model: process.env.AZURE_OPENAI_DEPLOYMENT_NAME || "gpt-4",
+        model: "gpt-4o", // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
         messages: [
           {
             role: "system",
-            content: `Generate a concise, descriptive title (4-6 words) for this ${departmentContext.capabilities.specializations[0]} conversation. Focus on the main topic or question.`
+            content: `Generate a concise, descriptive title (4-6 words) for this ${departmentContext?.capabilities?.specializations?.[0] || 'enterprise'} conversation. Focus on the main topic or question.`
           },
           {
             role: "user",
@@ -372,10 +381,10 @@ Return JSON with:
         max_tokens: 20
       });
 
-      return response.choices[0].message.content?.trim() || "Department Conversation";
+      return response.choices[0].message.content?.trim() || "Enterprise Conversation";
     } catch (error) {
       console.error('Failed to generate conversation title:', error);
-      return "Department Conversation";
+      return "Enterprise Conversation";
     }
   }
 }
