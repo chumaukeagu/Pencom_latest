@@ -7,6 +7,9 @@ import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 import { 
   MessageCircle, 
   Search, 
@@ -28,7 +31,9 @@ import {
   Workflow,
   Settings,
   FileBarChart,
-  GitMerge
+  GitMerge,
+  Brain,
+  Sparkles
 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -44,6 +49,8 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
   const [, setLocation] = useLocation();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedDepartment, setSelectedDepartment] = useState<string>("all");
+  const [showAIQuery, setShowAIQuery] = useState(false);
+  const [aiQueryText, setAIQueryText] = useState("");
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -95,6 +102,30 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
     }
   });
 
+  const executeAIQueryMutation = useMutation({
+    mutationFn: async (params: { naturalLanguageQuery: string; context?: string }) => {
+      const response = await apiRequest("POST", "/api/data-integration/query/advanced", params);
+      return response.json();
+    },
+    onSuccess: (data) => {
+      setLocation("/data-integration-management");
+      setShowAIQuery(false);
+      setAIQueryText("");
+      onMobileClose?.();
+      toast({
+        title: "AI Query Executed",
+        description: `Found ${data.results.length} relevant records from your query.`,
+      });
+    },
+    onError: () => {
+      toast({
+        title: "AI Query Failed",
+        description: "Failed to process your natural language query.",
+        variant: "destructive",
+      });
+    }
+  });
+
   const filteredConversations = conversations.filter(conv =>
     conv.title.toLowerCase().includes(searchQuery.toLowerCase())
   );
@@ -107,6 +138,22 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
     e.preventDefault();
     e.stopPropagation();
     deleteConversationMutation.mutate(conversationId);
+  };
+
+  const handleAIQuery = () => {
+    if (!aiQueryText.trim()) {
+      toast({
+        title: "Query Required",
+        description: "Please enter a natural language query.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    executeAIQueryMutation.mutate({
+      naturalLanguageQuery: aiQueryText.trim(),
+      context: "User sidebar query"
+    });
   };
 
   return (
@@ -151,8 +198,8 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
         </div>
       </div>
 
-      {/* New Chat Button */}
-      <div className="p-4 border-b border-gray-200">
+      {/* Action Buttons */}
+      <div className="p-4 border-b border-gray-200 space-y-2">
         <Button 
           onClick={handleNewChat}
           disabled={createConversationMutation.isPending}
@@ -161,6 +208,62 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
           <Plus className="h-4 w-4 mr-2" />
           New Conversation
         </Button>
+        
+        <Dialog open={showAIQuery} onOpenChange={setShowAIQuery}>
+          <DialogTrigger asChild>
+            <Button variant="outline" className="w-full">
+              <Sparkles className="h-4 w-4 mr-2" />
+              AI Query
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>AI-Powered Data Query</DialogTitle>
+              <DialogDescription>
+                Ask questions about your enterprise data using natural language. The AI will search across all your databases and documents.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="aiQuery">Ask a question about your data</Label>
+                <Textarea
+                  id="aiQuery"
+                  value={aiQueryText}
+                  onChange={(e) => setAIQueryText(e.target.value)}
+                  placeholder="Examples:
+• Show me security incidents from last week
+• Which policies are accessed most frequently?
+• Find conversations about employee benefits
+• What are the trending topics in HR discussions?"
+                  rows={6}
+                  className="mt-2"
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" onClick={() => setShowAIQuery(false)}>
+                  Cancel
+                </Button>
+                <Button 
+                  onClick={handleAIQuery}
+                  disabled={executeAIQueryMutation.isPending}
+                  className="min-w-[120px]"
+                >
+                  {executeAIQueryMutation.isPending ? (
+                    <>
+                      <Brain className="h-4 w-4 mr-2 animate-pulse" />
+                      Processing...
+                    </>
+                  ) : (
+                    <>
+                      <Brain className="h-4 w-4 mr-2" />
+                      Execute Query
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
 
       {/* Navigation Menu */}
