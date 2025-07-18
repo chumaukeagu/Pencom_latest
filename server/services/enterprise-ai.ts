@@ -9,7 +9,7 @@ import { externalDataService } from "./external-data";
 
 const openai = new OpenAI({
   apiKey: process.env.AZURE_OPENAI_API_KEY,
-  baseURL: process.env.AZURE_OPENAI_ENDPOINT,
+  baseURL: `${process.env.AZURE_OPENAI_ENDPOINT}`,
   defaultQuery: { 'api-version': '2024-02-15-preview' },
   defaultHeaders: {
     'api-key': process.env.AZURE_OPENAI_API_KEY,
