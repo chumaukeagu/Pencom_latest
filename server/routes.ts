@@ -2,8 +2,21 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { interpretPolicyQuery, generateConversationTitle } from "./services/openai";
+import { EnterpriseAIService } from "./services/enterprise-ai";
+import { DatabaseIntegrationService } from "./services/database-integration";
+import { isAuthenticated, getUserContext, AuthenticatedRequest } from "./services/auth";
 import { externalDataService } from "./services/external-data";
-import { insertConversationSchema, insertMessageSchema, insertPolicySchema } from "@shared/schema";
+import { 
+  insertConversationSchema, 
+  insertMessageSchema, 
+  insertPolicySchema,
+  insertDepartmentSchema,
+  insertRoleSchema,
+  insertDatabaseSourceSchema,
+  insertExternalSourceSchema,
+  insertIntentPermissionSchema,
+  insertDataMaskingRuleSchema
+} from "@shared/schema";
 import multer from "multer";
 
 const upload = multer({ 
@@ -44,40 +57,69 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Send a message and get AI response
-  app.post("/api/conversations/:id/messages", async (req, res) => {
+  // Send a message and get AI response (enhanced with enterprise features)
+  app.post("/api/conversations/:id/messages", async (req: AuthenticatedRequest, res) => {
     try {
       const conversationId = parseInt(req.params.id);
-      const { content } = req.body;
+      const { content, intent = "query" } = req.body;
       
       if (!content || typeof content !== 'string') {
         return res.status(400).json({ message: "Message content is required" });
+      }
+
+      // For now, use a guest user context if no authentication is available
+      let userContext;
+      try {
+        userContext = req.userContext || await getUserContext("guest");
+      } catch (error) {
+        // Create a default user context for demo purposes
+        userContext = {
+          userId: "guest",
+          departmentId: 1, // Default to HR department
+          roleId: 4, // Default to Employee role
+          securityClearance: "basic",
+          permissions: ["basic-access"]
+        };
       }
 
       // Save user message
       const userMessage = await storage.createMessage({
         conversationId,
         content,
-        isUser: true
+        isUser: true,
+        intent,
+        metadata: { userContext }
       });
 
-      // Get all policies for context
-      const policies = await storage.getPolicies();
-      
-      // Get AI response
-      const aiResponse = await interpretPolicyQuery(content, policies);
+      // Get AI response using enterprise AI service
+      let aiResponse;
+      try {
+        aiResponse = await EnterpriseAIService.interpretQuery(content, userContext, intent);
+      } catch (error) {
+        console.error("Enterprise AI error, falling back to basic AI:", error);
+        // Fallback to basic AI if enterprise AI fails
+        const policies = await storage.getPolicies(userContext.departmentId);
+        aiResponse = await interpretPolicyQuery(content, policies);
+      }
       
       // Save AI response
       const aiMessage = await storage.createMessage({
         conversationId,
         content: JSON.stringify(aiResponse),
-        isUser: false
+        isUser: false,
+        intent: "response",
+        metadata: { enhanced: true, departmentId: userContext.departmentId }
       });
 
       // Update conversation title if it's the first message
       const messages = await storage.getMessagesByConversation(conversationId);
       if (messages.length <= 2) {
-        const title = await generateConversationTitle([content]);
+        let title;
+        try {
+          title = await EnterpriseAIService.generateConversationTitle([content], userContext);
+        } catch (error) {
+          title = await generateConversationTitle([content]);
+        }
         await storage.updateConversation(conversationId, { title });
       }
 
@@ -195,68 +237,153 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // External Data Sources Management
-  
-  // Get all external sources
+
+
+  // Enterprise Department Management
+  app.get("/api/departments", async (req, res) => {
+    try {
+      const departments = await storage.getDepartments();
+      res.json(departments);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch departments" });
+    }
+  });
+
+  app.post("/api/departments", async (req, res) => {
+    try {
+      const validatedData = insertDepartmentSchema.parse(req.body);
+      const department = await storage.createDepartment(validatedData);
+      res.status(201).json(department);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid department data" });
+    }
+  });
+
+  // Enterprise Role Management
+  app.get("/api/roles", async (req, res) => {
+    try {
+      const departmentId = req.query.departmentId ? parseInt(req.query.departmentId as string) : undefined;
+      const roles = await storage.getRoles(departmentId);
+      res.json(roles);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch roles" });
+    }
+  });
+
+  app.post("/api/roles", async (req, res) => {
+    try {
+      const validatedData = insertRoleSchema.parse(req.body);
+      const role = await storage.createRole(validatedData);
+      res.status(201).json(role);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid role data" });
+    }
+  });
+
+  // Enterprise Database Sources
+  app.get("/api/database-sources", async (req, res) => {
+    try {
+      const departmentId = req.query.departmentId ? parseInt(req.query.departmentId as string) : undefined;
+      const sources = await storage.getDatabaseSources(departmentId);
+      res.json(sources);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch database sources" });
+    }
+  });
+
+  app.post("/api/database-sources", async (req, res) => {
+    try {
+      const validatedData = insertDatabaseSourceSchema.parse(req.body);
+      const source = await storage.createDatabaseSource(validatedData);
+      res.status(201).json(source);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid database source data" });
+    }
+  });
+
+  // Enterprise External Sources (updated to use database)
   app.get("/api/external-sources", async (req, res) => {
     try {
-      const sources = externalDataService.getExternalSources();
+      const departmentId = req.query.departmentId ? parseInt(req.query.departmentId as string) : undefined;
+      const sources = await storage.getExternalSources(departmentId);
       res.json(sources);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch external sources" });
     }
   });
 
-  // Add external source
   app.post("/api/external-sources", async (req, res) => {
     try {
-      const { name, url, description, category, isActive, searchKeywords } = req.body;
-      
-      if (!name || !url || !description || !category) {
-        return res.status(400).json({ message: "Name, URL, description, and category are required" });
-      }
-
-      const source = {
-        id: name.toLowerCase().replace(/\s+/g, '-') + '-' + Date.now(),
-        name,
-        url,
-        description,
-        category,
-        isActive: isActive !== undefined ? isActive : true,
-        searchKeywords: Array.isArray(searchKeywords) ? searchKeywords : []
-      };
-
-      externalDataService.addExternalSource(source);
+      const validatedData = insertExternalSourceSchema.parse(req.body);
+      const source = await storage.createExternalSource(validatedData);
       res.status(201).json(source);
     } catch (error) {
-      console.error('External source creation error:', error);
-      res.status(500).json({ message: "Failed to add external source" });
+      res.status(400).json({ message: "Invalid external source data" });
     }
   });
 
-  // Update external source
   app.put("/api/external-sources/:id", async (req, res) => {
     try {
       const { id } = req.params;
       const updates = req.body;
-      
-      externalDataService.updateExternalSource(id, updates);
-      res.json({ message: "External source updated successfully" });
+      const source = await storage.updateExternalSource(id, updates);
+      if (source) {
+        res.json(source);
+      } else {
+        res.status(404).json({ message: "External source not found" });
+      }
     } catch (error) {
-      console.error('External source update error:', error);
       res.status(500).json({ message: "Failed to update external source" });
     }
   });
 
-  // Delete external source
   app.delete("/api/external-sources/:id", async (req, res) => {
     try {
       const { id } = req.params;
-      externalDataService.removeExternalSource(id);
-      res.json({ message: "External source deleted successfully" });
+      const success = await storage.deleteExternalSource(id);
+      if (success) {
+        res.json({ message: "External source deleted successfully" });
+      } else {
+        res.status(404).json({ message: "External source not found" });
+      }
     } catch (error) {
-      console.error('External source deletion error:', error);
       res.status(500).json({ message: "Failed to delete external source" });
+    }
+  });
+
+  // Enterprise Query Processing
+  app.post("/api/enterprise/query", async (req: AuthenticatedRequest, res) => {
+    try {
+      const { query, intent = "query", includeDatabase = false } = req.body;
+      
+      if (!query) {
+        return res.status(400).json({ message: "Query is required" });
+      }
+
+      let userContext;
+      try {
+        userContext = req.userContext || await getUserContext("guest");
+      } catch (error) {
+        userContext = {
+          userId: "guest",
+          departmentId: 1,
+          roleId: 4,
+          securityClearance: "basic",
+          permissions: ["basic-access"]
+        };
+      }
+
+      let response;
+      if (includeDatabase) {
+        response = await DatabaseIntegrationService.processQuery(query, userContext);
+      } else {
+        response = await EnterpriseAIService.interpretQuery(query, userContext, intent);
+      }
+
+      res.json(response);
+    } catch (error) {
+      console.error("Enterprise query error:", error);
+      res.status(500).json({ message: "Failed to process enterprise query" });
     }
   });
 

@@ -2,20 +2,45 @@ import {
   conversations, 
   messages, 
   policies,
+  users,
+  departments,
+  roles,
+  databaseSources,
+  externalSources,
+  intentPermissions,
+  dataMaskingRules,
   type Conversation, 
   type Message, 
   type Policy,
+  type User,
+  type Department,
+  type Role,
+  type DatabaseSource,
+  type ExternalSource,
+  type IntentPermission,
+  type DataMaskingRule,
   type InsertConversation, 
   type InsertMessage, 
-  type InsertPolicy 
+  type InsertPolicy,
+  type UpsertUser,
+  type InsertDepartment,
+  type InsertRole,
+  type InsertDatabaseSource,
+  type InsertExternalSource,
+  type InsertIntentPermission,
+  type InsertDataMaskingRule
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, ilike, or } from "drizzle-orm";
+import { eq, desc, ilike, or, and } from "drizzle-orm";
 
 export interface IStorage {
+  // User operations (mandatory for Replit Auth)
+  getUser(id: string): Promise<User | undefined>;
+  upsertUser(user: UpsertUser): Promise<User>;
+
   // Conversations
   createConversation(conversation: InsertConversation): Promise<Conversation>;
-  getConversations(): Promise<Conversation[]>;
+  getConversations(userId?: string): Promise<Conversation[]>;
   getConversation(id: number): Promise<Conversation | undefined>;
   updateConversation(id: number, updates: Partial<Conversation>): Promise<Conversation | undefined>;
   deleteConversation(id: number): Promise<boolean>;
@@ -27,237 +52,119 @@ export interface IStorage {
 
   // Policies
   createPolicy(policy: InsertPolicy): Promise<Policy>;
-  getPolicies(): Promise<Policy[]>;
+  getPolicies(departmentId?: number): Promise<Policy[]>;
   getPolicy(id: number): Promise<Policy | undefined>;
-  searchPolicies(query: string): Promise<Policy[]>;
+  searchPolicies(query: string, departmentId?: number): Promise<Policy[]>;
   updatePolicy(id: number, updates: Partial<Policy>): Promise<Policy | undefined>;
   deletePolicy(id: number): Promise<boolean>;
-}
 
-export class MemStorage implements IStorage {
-  private conversations: Map<number, Conversation> = new Map();
-  private messages: Map<number, Message> = new Map();
-  private policies: Map<number, Policy> = new Map();
-  
-  private currentConversationId = 1;
-  private currentMessageId = 1;
-  private currentPolicyId = 1;
+  // Departments
+  createDepartment(department: InsertDepartment): Promise<Department>;
+  getDepartments(): Promise<Department[]>;
+  getDepartment(id: number): Promise<Department | undefined>;
 
-  constructor() {
-    // Initialize with some sample policies
-    this.initializePolicies();
-  }
+  // Roles
+  createRole(role: InsertRole): Promise<Role>;
+  getRoles(departmentId?: number): Promise<Role[]>;
+  getRole(id: number): Promise<Role | undefined>;
 
-  private initializePolicies() {
-    const samplePolicies = [
-      {
-        title: "Pension Fund Administration Policy",
-        content: "PenCom oversees the administration of pension funds in Nigeria. All Pension Fund Administrators (PFAs) must comply with investment guidelines, maintain minimum capital requirements, and submit monthly reports. Employees contribute 8% of monthly emoluments while employers contribute 10%. Retirement benefits are accessible at age 50 with 10 years of service or upon retirement.",
-        category: "Pension Administration",
-        fileName: "pension-fund-admin.pdf"
-      },
-      {
-        title: "Employee Leave and Time Off Policy",
-        content: "PenCom employees are entitled to 21 working days of annual leave. Maternity leave is 16 weeks for female employees. Paternity leave is 2 weeks for male employees. Sick leave is up to 60 days annually with medical certification. Study leave may be granted for approved professional development programs.",
-        category: "Leave Policy",
-        fileName: "leave-policy.pdf"
-      },
-      {
-        title: "Staff Benefits and Compensation",
-        content: "PenCom provides comprehensive benefits including health insurance, group life insurance, housing allowance, transport allowance, and 13th month salary. Performance bonuses are awarded based on annual appraisals. Professional development support includes training, conferences, and certification programs. Retirement benefits align with the Contributory Pension Scheme.",
-        category: "Benefits",
-        fileName: "staff-benefits.pdf"
-      },
-      {
-        title: "Regulatory Compliance and Ethics",
-        content: "All PenCom staff must adhere to the highest ethical standards and regulatory compliance requirements. Conflicts of interest must be disclosed and managed appropriately. Confidentiality of pension industry information is mandatory. Regular training on regulatory updates and compliance procedures is required for all employees.",
-        category: "Compliance",
-        fileName: "compliance-ethics.pdf"
-      },
-      {
-        title: "Remote Work and Flexible Arrangements",
-        content: "PenCom supports flexible work arrangements including remote work options for eligible positions. Employees may work remotely up to 2 days per week with supervisor approval. Core hours are 10 AM - 3 PM for collaboration. Home office setup must meet security and connectivity standards for handling sensitive pension data.",
-        category: "Work Arrangement",
-        fileName: "remote-work-policy.pdf"
-      },
-      {
-        title: "Performance Management System",
-        content: "PenCom employs a comprehensive performance management system with quarterly reviews and annual appraisals. Key performance indicators align with regulatory objectives and organizational goals. Career development discussions are integrated into performance reviews. Merit-based promotions and salary adjustments are based on performance ratings and competency assessments.",
-        category: "Performance",
-        fileName: "performance-management.pdf"
-      }
-    ];
+  // Database Sources
+  createDatabaseSource(source: InsertDatabaseSource): Promise<DatabaseSource>;
+  getDatabaseSources(departmentId?: number): Promise<DatabaseSource[]>;
+  getDatabaseSource(id: number): Promise<DatabaseSource | undefined>;
 
-    samplePolicies.forEach(policy => {
-      const newPolicy: Policy = {
-        id: this.currentPolicyId++,
-        ...policy,
-        uploadedAt: new Date(),
-        updatedAt: new Date()
-      };
-      this.policies.set(newPolicy.id, newPolicy);
-    });
-  }
+  // External Sources
+  createExternalSource(source: InsertExternalSource): Promise<ExternalSource>;
+  getExternalSources(departmentId?: number): Promise<ExternalSource[]>;
+  getExternalSource(id: string): Promise<ExternalSource | undefined>;
+  updateExternalSource(id: string, updates: Partial<ExternalSource>): Promise<ExternalSource | undefined>;
+  deleteExternalSource(id: string): Promise<boolean>;
 
-  // Conversation methods
-  async createConversation(conversation: InsertConversation): Promise<Conversation> {
-    const newConversation: Conversation = {
-      id: this.currentConversationId++,
-      ...conversation,
-      createdAt: new Date(),
-      updatedAt: new Date()
-    };
-    this.conversations.set(newConversation.id, newConversation);
-    return newConversation;
-  }
+  // Intent Permissions
+  createIntentPermission(permission: InsertIntentPermission): Promise<IntentPermission>;
+  getIntentPermissions(roleId?: number): Promise<IntentPermission[]>;
 
-  async getConversations(): Promise<Conversation[]> {
-    return Array.from(this.conversations.values()).sort((a, b) => 
-      b.updatedAt.getTime() - a.updatedAt.getTime()
-    );
-  }
-
-  async getConversation(id: number): Promise<Conversation | undefined> {
-    return this.conversations.get(id);
-  }
-
-  async updateConversation(id: number, updates: Partial<Conversation>): Promise<Conversation | undefined> {
-    const conversation = this.conversations.get(id);
-    if (!conversation) return undefined;
-    
-    const updatedConversation = {
-      ...conversation,
-      ...updates,
-      updatedAt: new Date()
-    };
-    this.conversations.set(id, updatedConversation);
-    return updatedConversation;
-  }
-
-  async deleteConversation(id: number): Promise<boolean> {
-    const success = this.conversations.delete(id);
-    if (success) {
-      await this.deleteMessagesByConversation(id);
-    }
-    return success;
-  }
-
-  // Message methods
-  async createMessage(message: InsertMessage): Promise<Message> {
-    const newMessage: Message = {
-      id: this.currentMessageId++,
-      ...message,
-      createdAt: new Date()
-    };
-    this.messages.set(newMessage.id, newMessage);
-    return newMessage;
-  }
-
-  async getMessagesByConversation(conversationId: number): Promise<Message[]> {
-    return Array.from(this.messages.values())
-      .filter(message => message.conversationId === conversationId)
-      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
-  }
-
-  async deleteMessagesByConversation(conversationId: number): Promise<boolean> {
-    const messagesToDelete = Array.from(this.messages.values())
-      .filter(message => message.conversationId === conversationId);
-    
-    messagesToDelete.forEach(message => {
-      this.messages.delete(message.id);
-    });
-    
-    return true;
-  }
-
-  // Policy methods
-  async createPolicy(policy: InsertPolicy): Promise<Policy> {
-    const newPolicy: Policy = {
-      id: this.currentPolicyId++,
-      ...policy,
-      uploadedAt: new Date(),
-      updatedAt: new Date()
-    };
-    this.policies.set(newPolicy.id, newPolicy);
-    return newPolicy;
-  }
-
-  async getPolicies(): Promise<Policy[]> {
-    return Array.from(this.policies.values()).sort((a, b) => 
-      b.updatedAt.getTime() - a.updatedAt.getTime()
-    );
-  }
-
-  async getPolicy(id: number): Promise<Policy | undefined> {
-    return this.policies.get(id);
-  }
-
-  async searchPolicies(query: string): Promise<Policy[]> {
-    const searchTerm = query.toLowerCase();
-    return Array.from(this.policies.values()).filter(policy => 
-      policy.title.toLowerCase().includes(searchTerm) ||
-      policy.content.toLowerCase().includes(searchTerm) ||
-      policy.category.toLowerCase().includes(searchTerm)
-    );
-  }
-
-  async updatePolicy(id: number, updates: Partial<Policy>): Promise<Policy | undefined> {
-    const policy = this.policies.get(id);
-    if (!policy) return undefined;
-    
-    const updatedPolicy = {
-      ...policy,
-      ...updates,
-      updatedAt: new Date()
-    };
-    this.policies.set(id, updatedPolicy);
-    return updatedPolicy;
-  }
-
-  async deletePolicy(id: number): Promise<boolean> {
-    return this.policies.delete(id);
-  }
+  // Data Masking Rules
+  createDataMaskingRule(rule: InsertDataMaskingRule): Promise<DataMaskingRule>;
+  getDataMaskingRules(roleId?: number): Promise<DataMaskingRule[]>;
 }
 
 export class DatabaseStorage implements IStorage {
-  async getConversation(id: number): Promise<Conversation | undefined> {
-    const [conversation] = await db.select().from(conversations).where(eq(conversations.id, id));
-    return conversation || undefined;
+  // User operations (mandatory for Replit Auth)
+  async getUser(id: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
   }
 
-  async createConversation(insertConversation: InsertConversation): Promise<Conversation> {
-    const [conversation] = await db
-      .insert(conversations)
-      .values(insertConversation)
+  async upsertUser(userData: UpsertUser): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values(userData)
+      .onConflictDoUpdate({
+        target: users.id,
+        set: {
+          ...userData,
+          updatedAt: new Date(),
+        },
+      })
       .returning();
+    return user;
+  }
+
+  // Conversations
+  async createConversation(conversation: InsertConversation): Promise<Conversation> {
+    const [newConversation] = await db
+      .insert(conversations)
+      .values(conversation)
+      .returning();
+    return newConversation;
+  }
+
+  async getConversations(userId?: string): Promise<Conversation[]> {
+    if (userId) {
+      return await db
+        .select()
+        .from(conversations)
+        .where(eq(conversations.userId, userId))
+        .orderBy(desc(conversations.updatedAt));
+    }
+    return await db
+      .select()
+      .from(conversations)
+      .orderBy(desc(conversations.updatedAt));
+  }
+
+  async getConversation(id: number): Promise<Conversation | undefined> {
+    const [conversation] = await db
+      .select()
+      .from(conversations)
+      .where(eq(conversations.id, id))
+      .limit(1);
     return conversation;
   }
 
-  async getConversations(): Promise<Conversation[]> {
-    return await db.select().from(conversations).orderBy(desc(conversations.updatedAt));
-  }
-
   async updateConversation(id: number, updates: Partial<Conversation>): Promise<Conversation | undefined> {
-    const [conversation] = await db
+    const [updatedConversation] = await db
       .update(conversations)
       .set({ ...updates, updatedAt: new Date() })
       .where(eq(conversations.id, id))
       .returning();
-    return conversation || undefined;
+    return updatedConversation;
   }
 
   async deleteConversation(id: number): Promise<boolean> {
+    await db.delete(messages).where(eq(messages.conversationId, id));
     const result = await db.delete(conversations).where(eq(conversations.id, id));
-    await this.deleteMessagesByConversation(id);
     return result.rowCount > 0;
   }
 
-  async createMessage(insertMessage: InsertMessage): Promise<Message> {
-    const [message] = await db
+  // Messages
+  async createMessage(message: InsertMessage): Promise<Message> {
+    const [newMessage] = await db
       .insert(messages)
-      .values(insertMessage)
+      .values(message)
       .returning();
-    return message;
+    return newMessage;
   }
 
   async getMessagesByConversation(conversationId: number): Promise<Message[]> {
@@ -269,53 +176,304 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteMessagesByConversation(conversationId: number): Promise<boolean> {
-    const result = await db.delete(messages).where(eq(messages.conversationId, conversationId));
-    return true;
+    const result = await db
+      .delete(messages)
+      .where(eq(messages.conversationId, conversationId));
+    return result.rowCount > 0;
   }
 
-  async createPolicy(insertPolicy: InsertPolicy): Promise<Policy> {
-    const [policy] = await db
+  // Policies
+  async createPolicy(policy: InsertPolicy): Promise<Policy> {
+    const [newPolicy] = await db
       .insert(policies)
-      .values(insertPolicy)
+      .values(policy)
       .returning();
-    return policy;
+    return newPolicy;
   }
 
-  async getPolicies(): Promise<Policy[]> {
-    return await db.select().from(policies).orderBy(desc(policies.updatedAt));
-  }
-
-  async getPolicy(id: number): Promise<Policy | undefined> {
-    const [policy] = await db.select().from(policies).where(eq(policies.id, id));
-    return policy || undefined;
-  }
-
-  async searchPolicies(query: string): Promise<Policy[]> {
+  async getPolicies(departmentId?: number): Promise<Policy[]> {
+    if (departmentId) {
+      return await db
+        .select()
+        .from(policies)
+        .where(
+          or(
+            eq(policies.departmentId, departmentId),
+            eq(policies.accessLevel, "public")
+          )
+        )
+        .orderBy(desc(policies.updatedAt));
+    }
     return await db
       .select()
       .from(policies)
-      .where(
+      .orderBy(desc(policies.updatedAt));
+  }
+
+  async getPolicy(id: number): Promise<Policy | undefined> {
+    const [policy] = await db
+      .select()
+      .from(policies)
+      .where(eq(policies.id, id))
+      .limit(1);
+    return policy;
+  }
+
+  async searchPolicies(query: string, departmentId?: number): Promise<Policy[]> {
+    const searchConditions = [
+      ilike(policies.title, `%${query}%`),
+      ilike(policies.content, `%${query}%`),
+      ilike(policies.category, `%${query}%`)
+    ];
+
+    let whereCondition = or(...searchConditions);
+    
+    if (departmentId) {
+      whereCondition = and(
+        whereCondition,
         or(
-          ilike(policies.title, `%${query}%`),
-          ilike(policies.content, `%${query}%`),
-          ilike(policies.category, `%${query}%`)
+          eq(policies.departmentId, departmentId),
+          eq(policies.accessLevel, "public")
         )
-      )
+      );
+    }
+
+    return await db
+      .select()
+      .from(policies)
+      .where(whereCondition)
       .orderBy(desc(policies.updatedAt));
   }
 
   async updatePolicy(id: number, updates: Partial<Policy>): Promise<Policy | undefined> {
-    const [policy] = await db
+    const [updatedPolicy] = await db
       .update(policies)
       .set({ ...updates, updatedAt: new Date() })
       .where(eq(policies.id, id))
       .returning();
-    return policy || undefined;
+    return updatedPolicy;
   }
 
   async deletePolicy(id: number): Promise<boolean> {
     const result = await db.delete(policies).where(eq(policies.id, id));
     return result.rowCount > 0;
+  }
+
+  // Departments
+  async createDepartment(department: InsertDepartment): Promise<Department> {
+    const [newDepartment] = await db
+      .insert(departments)
+      .values(department)
+      .returning();
+    return newDepartment;
+  }
+
+  async getDepartments(): Promise<Department[]> {
+    return await db
+      .select()
+      .from(departments)
+      .where(eq(departments.isActive, true))
+      .orderBy(departments.name);
+  }
+
+  async getDepartment(id: number): Promise<Department | undefined> {
+    const [department] = await db
+      .select()
+      .from(departments)
+      .where(eq(departments.id, id))
+      .limit(1);
+    return department;
+  }
+
+  // Roles
+  async createRole(role: InsertRole): Promise<Role> {
+    const [newRole] = await db
+      .insert(roles)
+      .values(role)
+      .returning();
+    return newRole;
+  }
+
+  async getRoles(departmentId?: number): Promise<Role[]> {
+    if (departmentId) {
+      return await db
+        .select()
+        .from(roles)
+        .where(
+          and(
+            eq(roles.isActive, true),
+            eq(roles.departmentId, departmentId)
+          )
+        )
+        .orderBy(roles.name);
+    }
+    return await db
+      .select()
+      .from(roles)
+      .where(eq(roles.isActive, true))
+      .orderBy(roles.name);
+  }
+
+  async getRole(id: number): Promise<Role | undefined> {
+    const [role] = await db
+      .select()
+      .from(roles)
+      .where(eq(roles.id, id))
+      .limit(1);
+    return role;
+  }
+
+  // Database Sources
+  async createDatabaseSource(source: InsertDatabaseSource): Promise<DatabaseSource> {
+    const [newSource] = await db
+      .insert(databaseSources)
+      .values(source)
+      .returning();
+    return newSource;
+  }
+
+  async getDatabaseSources(departmentId?: number): Promise<DatabaseSource[]> {
+    if (departmentId) {
+      return await db
+        .select()
+        .from(databaseSources)
+        .where(
+          and(
+            eq(databaseSources.isActive, true),
+            or(
+              eq(databaseSources.departmentId, departmentId),
+              eq(databaseSources.departmentId, null)
+            )
+          )
+        )
+        .orderBy(databaseSources.name);
+    }
+    return await db
+      .select()
+      .from(databaseSources)
+      .where(eq(databaseSources.isActive, true))
+      .orderBy(databaseSources.name);
+  }
+
+  async getDatabaseSource(id: number): Promise<DatabaseSource | undefined> {
+    const [source] = await db
+      .select()
+      .from(databaseSources)
+      .where(eq(databaseSources.id, id))
+      .limit(1);
+    return source;
+  }
+
+  // External Sources
+  async createExternalSource(source: InsertExternalSource): Promise<ExternalSource> {
+    const [newSource] = await db
+      .insert(externalSources)
+      .values(source)
+      .returning();
+    return newSource;
+  }
+
+  async getExternalSources(departmentId?: number): Promise<ExternalSource[]> {
+    if (departmentId) {
+      return await db
+        .select()
+        .from(externalSources)
+        .where(
+          and(
+            eq(externalSources.isActive, true),
+            or(
+              eq(externalSources.departmentId, departmentId),
+              eq(externalSources.departmentId, null)
+            )
+          )
+        )
+        .orderBy(externalSources.name);
+    }
+    return await db
+      .select()
+      .from(externalSources)
+      .where(eq(externalSources.isActive, true))
+      .orderBy(externalSources.name);
+  }
+
+  async getExternalSource(id: string): Promise<ExternalSource | undefined> {
+    const [source] = await db
+      .select()
+      .from(externalSources)
+      .where(eq(externalSources.id, id))
+      .limit(1);
+    return source;
+  }
+
+  async updateExternalSource(id: string, updates: Partial<ExternalSource>): Promise<ExternalSource | undefined> {
+    const [updatedSource] = await db
+      .update(externalSources)
+      .set(updates)
+      .where(eq(externalSources.id, id))
+      .returning();
+    return updatedSource;
+  }
+
+  async deleteExternalSource(id: string): Promise<boolean> {
+    const result = await db.delete(externalSources).where(eq(externalSources.id, id));
+    return result.rowCount > 0;
+  }
+
+  // Intent Permissions
+  async createIntentPermission(permission: InsertIntentPermission): Promise<IntentPermission> {
+    const [newPermission] = await db
+      .insert(intentPermissions)
+      .values(permission)
+      .returning();
+    return newPermission;
+  }
+
+  async getIntentPermissions(roleId?: number): Promise<IntentPermission[]> {
+    if (roleId) {
+      return await db
+        .select()
+        .from(intentPermissions)
+        .where(
+          and(
+            eq(intentPermissions.roleId, roleId),
+            eq(intentPermissions.isAllowed, true)
+          )
+        )
+        .orderBy(intentPermissions.intent);
+    }
+    return await db
+      .select()
+      .from(intentPermissions)
+      .orderBy(intentPermissions.intent);
+  }
+
+  // Data Masking Rules
+  async createDataMaskingRule(rule: InsertDataMaskingRule): Promise<DataMaskingRule> {
+    const [newRule] = await db
+      .insert(dataMaskingRules)
+      .values(rule)
+      .returning();
+    return newRule;
+  }
+
+  async getDataMaskingRules(roleId?: number): Promise<DataMaskingRule[]> {
+    if (roleId) {
+      return await db
+        .select()
+        .from(dataMaskingRules)
+        .where(
+          and(
+            eq(dataMaskingRules.roleId, roleId),
+            eq(dataMaskingRules.isActive, true)
+          )
+        )
+        .orderBy(dataMaskingRules.fieldPattern);
+    }
+    return await db
+      .select()
+      .from(dataMaskingRules)
+      .where(eq(dataMaskingRules.isActive, true))
+      .orderBy(dataMaskingRules.fieldPattern);
   }
 }
 

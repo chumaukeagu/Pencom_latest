@@ -2,6 +2,7 @@ import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { initializeDatabase } from "./init-database";
+import { initializeEnterpriseDatabase } from "./init-enterprise-database";
 
 const app = express();
 app.use(express.json());
@@ -40,6 +41,7 @@ app.use((req, res, next) => {
 (async () => {
   // Initialize database with sample data
   await initializeDatabase();
+  await initializeEnterpriseDatabase();
 
   const server = await registerRoutes(app);
 
