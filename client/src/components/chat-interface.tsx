@@ -111,22 +111,22 @@ export default function ChatInterface({ conversationId, onMobileTogglePolicy }: 
   };
 
   const suggestedQuestions = [
-    "How do I request vacation time?",
+    "What's the IT security policy for remote work?",
+    "How do I request budget approval for my department?",
+    "What are the compliance requirements for pension fund administration?",
+    "How to report a data breach or security incident?",
+    "What's the process for employee onboarding across departments?",
+    "How do I access financial reporting tools?",
+    "What are the legal requirements for document retention?",
+    "How to escalate operational issues to management?",
     "What's our pension contribution policy?",
     "How does the performance review process work?",
     "What training opportunities are available?",
-    "How do I apply for study leave?",
-    "What are the retirement benefits for PenCom staff?",
-    "How can I update my personal information?",
-    "What's the procedure for medical leave?",
     "How do I submit expense claims?",
     "What are the promotion criteria?",
     "How to request salary certificate?",
     "What's the remote work policy?",
-    "How do I access my payslips?",
-    "What are the maternity/paternity leave benefits?",
-    "How to report workplace issues?",
-    "What's the policy on overtime compensation?"
+    "What are the maternity/paternity leave benefits?"
   ];
 
   const handleSuggestedQuestion = (question: string) => {
@@ -145,8 +145,8 @@ export default function ChatInterface({ conversationId, onMobileTogglePolicy }: 
               className="w-30 h-30 object-contain"
             />
             <div>
-              <h2 className="text-2xl font-semibold text-foreground">PenCom HR Assistant</h2>
-              <p className="text-sm text-muted-foreground">Policy & Support</p>
+              <h2 className="text-2xl font-semibold text-foreground">PenCom Enterprise Assistant</h2>
+              <p className="text-sm text-muted-foreground">Multi-Department AI Support</p>
             </div>
           </div>
           <div className="flex items-center space-x-4">
@@ -182,16 +182,16 @@ export default function ChatInterface({ conversationId, onMobileTogglePolicy }: 
               </div>
               <div className="flex-1">
                 <Card className="p-4 bg-blue-50 border-blue-200">
-                  <p className="text-foreground mb-2">👋 Hello! I'm your PenCom HR Assistant. I can help you with:</p>
+                  <p className="text-foreground mb-2">👋 Hello! I'm your PenCom Enterprise Assistant. I can help you with:</p>
                   <ul className="text-sm text-muted-foreground space-y-1 mb-3">
-                    <li>• Pension policies and procedures</li>
-                    <li>• Employee benefits and compensation</li>
-                    <li>• Leave and time-off policies</li>
-                    <li>• Training and development opportunities</li>
-                    <li>• Regulatory compliance questions</li>
-                    <li>• General employment inquiries</li>
+                    <li>• <strong>HR:</strong> Employee policies, benefits, and compensation</li>
+                    <li>• <strong>Finance:</strong> Budget planning, financial procedures, and reporting</li>
+                    <li>• <strong>IT:</strong> System procedures, security policies, and technical support</li>
+                    <li>• <strong>Operations:</strong> Process optimization and operational guidelines</li>
+                    <li>• <strong>Legal:</strong> Compliance requirements and regulatory matters</li>
+                    <li>• <strong>Cross-Department:</strong> Pension administration and regulatory compliance</li>
                   </ul>
-                  <p className="text-sm text-foreground font-medium">How can I assist you today?</p>
+                  <p className="text-sm text-foreground font-medium">Which department can I assist you with today?</p>
                 </Card>
                 <div className="flex items-center space-x-2 mt-2">
                   <span className="text-xs text-muted-foreground">HR Assistant</span>

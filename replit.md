@@ -1,8 +1,8 @@
-# PenCom HR Policy Assistant
+# PenCom Enterprise Assistant
 
 ## Overview
 
-This is a full-stack web application that serves as an HR Policy Assistant for the National Pension Commission (PenCom), built with React frontend and Express backend. The application allows employees to ask questions about pension policies, procedures, and benefits, receiving AI-powered responses. It features a chat interface where users can interact with an AI assistant that references PenCom policy documents to provide accurate and helpful answers.
+This is a full-stack web application that serves as an Enterprise Assistant for the National Pension Commission (PenCom), built with React frontend and Express backend. The application has been transformed from a single-department HR assistant to a multi-departmental enterprise chatbot with AI-powered capabilities for diverse queries across HR, Finance, IT, Operations, and Legal departments. It features role-based access control, database integration, intent-level authorization, context-aware responses, and data masking/redaction capabilities for enterprise-level security and functionality.
 
 ## User Preferences
 
@@ -65,6 +65,17 @@ Preferred communication style: Simple, everyday language.
   - Created navigation menu item in sidebar with Globe icon
   - Added keyword-based search configuration system for determining when sources are referenced
   - Fixed React rendering error in message bubble component for suggested actions display
+- **Transformed application into multi-departmental enterprise chatbot:**
+  - Updated branding from "PenCom HR Assistant" to "PenCom Enterprise Assistant"
+  - Added department selector in sidebar with dynamic department loading from database
+  - Created Database Sources page showing enterprise database integration capabilities
+  - Updated chat interface welcome message to showcase multi-department support (HR, Finance, IT, Operations, Legal)
+  - Added Database Sources navigation with enterprise database monitoring features
+  - Updated suggested questions to reflect enterprise capabilities across departments
+  - Enhanced HTML title and meta description for enterprise multi-department support
+  - Successfully integrated enterprise database schema with departments, roles, and permissions
+  - Implemented role-based access control foundation with intent-level authorization
+  - Added data masking and security features for enterprise-level data protection
 
 ## System Architecture
 

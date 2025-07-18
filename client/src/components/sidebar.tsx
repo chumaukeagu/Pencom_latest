@@ -6,6 +6,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
   MessageCircle, 
   Search, 
@@ -19,11 +20,13 @@ import {
   Phone,
   Trash2,
   Users,
-  Globe
+  Globe,
+  Building,
+  Database
 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import type { Conversation } from "@shared/schema";
+import type { Conversation, Department } from "@shared/schema";
 import logoPath from "@assets/PenComlogo_1752146298998.png";
 
 interface SidebarProps {
@@ -34,11 +37,16 @@ interface SidebarProps {
 export default function Sidebar({ currentConversationId, onMobileClose }: SidebarProps) {
   const [, setLocation] = useLocation();
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedDepartment, setSelectedDepartment] = useState<string>("all");
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
   const { data: conversations = [] } = useQuery<Conversation[]>({
     queryKey: ["/api/conversations"],
+  });
+
+  const { data: departments = [] } = useQuery<Department[]>({
+    queryKey: ["/api/departments"],
   });
 
   const createConversationMutation = useMutation({
@@ -108,9 +116,32 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
             />
           </div>
           <div>
-            <h1 className="text-xl font-semibold text-foreground">PenCom HR Assistant</h1>
-            <p className="text-sm text-muted-foreground">Policy & Support</p>
+            <h1 className="text-xl font-semibold text-foreground">PenCom Enterprise Assistant</h1>
+            <p className="text-sm text-muted-foreground">Multi-Department Support</p>
           </div>
+        </div>
+      </div>
+
+      {/* Department Selector */}
+      <div className="p-4 border-b border-gray-200">
+        <div className="space-y-2">
+          <label className="text-sm font-medium text-muted-foreground">Department</label>
+          <Select value={selectedDepartment} onValueChange={setSelectedDepartment}>
+            <SelectTrigger>
+              <SelectValue placeholder="Select department" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Departments</SelectItem>
+              {departments.map((dept) => (
+                <SelectItem key={dept.id} value={dept.id.toString()}>
+                  <div className="flex items-center space-x-2">
+                    <Building className="h-4 w-4" />
+                    <span>{dept.name}</span>
+                  </div>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
@@ -182,6 +213,15 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
         >
           <Globe className="h-4 w-4" />
           <span>External Sources</span>
+        </Link>
+
+        <Link 
+          href="/database-sources"
+          className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
+          onClick={onMobileClose}
+        >
+          <Database className="h-4 w-4" />
+          <span>Database Sources</span>
         </Link>
       </nav>
 

@@ -9,6 +9,7 @@ import DocumentLibrary from "@/pages/document-library";
 import ConversationHistory from "@/pages/conversation-history";
 import FAQ from "@/pages/faq";
 import ExternalSources from "@/pages/external-sources";
+import DatabaseSources from "@/pages/database-sources";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -21,6 +22,7 @@ function Router() {
       <Route path="/conversation-history" component={ConversationHistory} />
       <Route path="/faq" component={FAQ} />
       <Route path="/external-sources" component={ExternalSources} />
+      <Route path="/database-sources" component={DatabaseSources} />
       <Route component={NotFound} />
     </Switch>
   );
