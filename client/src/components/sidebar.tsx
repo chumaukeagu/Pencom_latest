@@ -22,7 +22,11 @@ import {
   Users,
   Globe,
   Building,
-  Database
+  Database,
+  BarChart3,
+  Shield,
+  Workflow,
+  Settings
 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -223,6 +227,47 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
           <Database className="h-4 w-4" />
           <span>Database Sources</span>
         </Link>
+
+        {/* Enterprise Features Section */}
+        <div className="pt-4 border-t border-gray-200">
+          <p className="text-xs font-medium text-muted-foreground mb-2 px-4">Enterprise Features</p>
+          
+          <Link 
+            href="/admin-dashboard"
+            className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
+            onClick={onMobileClose}
+          >
+            <BarChart3 className="h-4 w-4" />
+            <span>Admin Dashboard</span>
+          </Link>
+          
+          <Link 
+            href="/security-settings"
+            className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
+            onClick={onMobileClose}
+          >
+            <Shield className="h-4 w-4" />
+            <span>Security Settings</span>
+          </Link>
+          
+          <Link 
+            href="/workflow-management"
+            className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
+            onClick={onMobileClose}
+          >
+            <Workflow className="h-4 w-4" />
+            <span>Workflow Management</span>
+          </Link>
+          
+          <Link 
+            href="/integration-management"
+            className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
+            onClick={onMobileClose}
+          >
+            <Settings className="h-4 w-4" />
+            <span>Integration Management</span>
+          </Link>
+        </div>
       </nav>
 
       {/* Conversations List */}

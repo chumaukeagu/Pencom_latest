@@ -19,6 +19,13 @@ import {
 } from "@shared/schema";
 import multer from "multer";
 
+// Import enterprise route handlers
+import analyticsRoutes from "./routes/analytics";
+import securityRoutes from "./routes/security";
+import workflowRoutes from "./routes/workflow";
+import integrationRoutes from "./routes/integration";
+import voiceRoutes from "./routes/voice";
+
 const upload = multer({ 
   storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024 } // 10MB limit
@@ -380,6 +387,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Failed to process enterprise query" });
     }
   });
+
+  // Register enterprise route handlers
+  app.use("/api/analytics", analyticsRoutes);
+  app.use("/api/security", securityRoutes);
+  app.use("/api/workflows", workflowRoutes);
+  app.use("/api/integrations", integrationRoutes);
+  app.use("/api/voice", voiceRoutes);
 
   const httpServer = createServer(app);
   return httpServer;

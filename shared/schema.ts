@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, boolean, timestamp, varchar, jsonb, index } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, varchar, jsonb, index, real, bigint, unique } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { relations } from "drizzle-orm";
@@ -25,6 +25,11 @@ export const users = pgTable("users", {
   roleId: integer("role_id"),
   securityClearance: text("security_clearance").default("basic"),
   isActive: boolean("is_active").default(true),
+  mfaEnabled: boolean("mfa_enabled").default(false),
+  mfaSecret: text("mfa_secret"),
+  mfaBackupCodes: text("mfa_backup_codes"),
+  lastLoginAt: timestamp("last_login_at"),
+  passwordChangedAt: timestamp("password_changed_at"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -321,3 +326,197 @@ export interface EnhancedAIResponse {
   departmentSpecific?: boolean;
   followUpQuestions?: string[];
 }
+
+// Enterprise Analytics Tables
+export const analytics = pgTable("analytics", {
+  id: serial("id").primaryKey(),
+  metricType: varchar("metric_type", { length: 50 }).notNull(),
+  metricName: varchar("metric_name", { length: 100 }).notNull(),
+  value: real("value").notNull(),
+  dimensions: jsonb("dimensions").default({}),
+  timestamp: timestamp("timestamp").defaultNow(),
+  departmentId: integer("department_id"),
+  userId: varchar("user_id"),
+});
+
+export const auditLogs = pgTable("audit_logs", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull(),
+  action: varchar("action", { length: 100 }).notNull(),
+  resourceType: varchar("resource_type", { length: 50 }).notNull(),
+  resourceId: varchar("resource_id", { length: 100 }),
+  details: jsonb("details").default({}),
+  ipAddress: varchar("ip_address", { length: 45 }),
+  userAgent: text("user_agent"),
+  timestamp: timestamp("timestamp").defaultNow(),
+  severity: varchar("severity", { length: 20 }).default("info"),
+});
+
+export const securityEvents = pgTable("security_events", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull(),
+  eventType: varchar("event_type", { length: 100 }).notNull(),
+  severity: varchar("severity", { length: 20 }).notNull(),
+  description: text("description"),
+  details: jsonb("details").default({}),
+  resolved: boolean("resolved").default(false),
+  resolvedAt: timestamp("resolved_at"),
+  resolvedBy: varchar("resolved_by"),
+  timestamp: timestamp("timestamp").defaultNow(),
+});
+
+// Workflow Tables
+export const workflows = pgTable("workflows", {
+  id: serial("id").primaryKey(),
+  name: varchar("name", { length: 100 }).notNull(),
+  description: text("description"),
+  triggerType: varchar("trigger_type", { length: 50 }).notNull(),
+  triggerConditions: text("trigger_conditions").notNull(),
+  isActive: boolean("is_active").default(true),
+  departmentId: integer("department_id"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const workflowSteps = pgTable("workflow_steps", {
+  id: serial("id").primaryKey(),
+  workflowId: integer("workflow_id").notNull(),
+  stepNumber: integer("step_number").notNull(),
+  stepType: varchar("step_type", { length: 50 }).notNull(),
+  configuration: text("configuration").notNull(),
+  conditions: text("conditions"),
+  nextSteps: text("next_steps"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const workflowExecutions = pgTable("workflow_executions", {
+  id: serial("id").primaryKey(),
+  workflowId: integer("workflow_id").notNull(),
+  status: varchar("status", { length: 20 }).notNull(),
+  currentStep: integer("current_step").default(1),
+  context: text("context").notNull(),
+  startedAt: timestamp("started_at").defaultNow(),
+  completedAt: timestamp("completed_at"),
+  executedBy: varchar("executed_by").notNull(),
+});
+
+// Integration Tables
+export const integrations = pgTable("integrations", {
+  id: serial("id").primaryKey(),
+  name: varchar("name", { length: 100 }).notNull(),
+  type: varchar("type", { length: 50 }).notNull(),
+  endpoint: text("endpoint").notNull(),
+  authType: varchar("auth_type", { length: 50 }).notNull(),
+  configuration: text("configuration").notNull(),
+  isActive: boolean("is_active").default(true),
+  webhookUrl: text("webhook_url"),
+  rateLimits: text("rate_limits"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const apiKeys = pgTable("api_keys", {
+  id: serial("id").primaryKey(),
+  integrationId: integer("integration_id").notNull(),
+  keyName: varchar("key_name", { length: 100 }).notNull(),
+  keyValue: text("key_value").notNull(),
+  expiresAt: timestamp("expires_at"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Voice & Communication Tables
+export const voiceInteractions = pgTable("voice_interactions", {
+  id: serial("id").primaryKey(),
+  conversationId: integer("conversation_id").notNull(),
+  audioUrl: text("audio_url").notNull(),
+  transcript: text("transcript").notNull(),
+  confidence: real("confidence").notNull(),
+  language: varchar("language", { length: 10 }).notNull(),
+  duration: real("duration").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const notifications = pgTable("notifications", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull(),
+  type: varchar("type", { length: 50 }).notNull(),
+  title: varchar("title", { length: 200 }).notNull(),
+  content: text("content").notNull(),
+  isRead: boolean("is_read").default(false),
+  priority: varchar("priority", { length: 20 }).default("normal"),
+  expiresAt: timestamp("expires_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  readAt: timestamp("read_at"),
+});
+
+// Enhanced User Tables
+export const userSessions = pgTable("user_sessions", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull(),
+  sessionToken: text("session_token").notNull(),
+  deviceInfo: jsonb("device_info").default({}),
+  ipAddress: varchar("ip_address", { length: 45 }),
+  userAgent: text("user_agent"),
+  isActive: boolean("is_active").default(true),
+  expiresAt: timestamp("expires_at").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  lastActivityAt: timestamp("last_activity_at").defaultNow(),
+});
+
+export const userPreferences = pgTable("user_preferences", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull(),
+  preferences: jsonb("preferences").default({}),
+  theme: varchar("theme", { length: 20 }).default("light"),
+  language: varchar("language", { length: 10 }).default("en"),
+  timezone: varchar("timezone", { length: 50 }).default("UTC"),
+  notifications: jsonb("notifications").default({}),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Performance & Monitoring Tables
+export const performanceMetrics = pgTable("performance_metrics", {
+  id: serial("id").primaryKey(),
+  metricType: varchar("metric_type", { length: 50 }).notNull(),
+  value: real("value").notNull(),
+  unit: varchar("unit", { length: 20 }),
+  tags: jsonb("tags").default({}),
+  timestamp: timestamp("timestamp").defaultNow(),
+});
+
+export const systemHealth = pgTable("system_health", {
+  id: serial("id").primaryKey(),
+  component: varchar("component", { length: 100 }).notNull(),
+  status: varchar("status", { length: 20 }).notNull(),
+  metrics: jsonb("metrics").default({}),
+  lastCheck: timestamp("last_check").defaultNow(),
+  alertSent: boolean("alert_sent").default(false),
+});
+
+// Business Intelligence Tables
+export const dashboards = pgTable("dashboards", {
+  id: serial("id").primaryKey(),
+  name: varchar("name", { length: 100 }).notNull(),
+  description: text("description"),
+  config: jsonb("config").default({}),
+  departmentId: integer("department_id"),
+  isPublic: boolean("is_public").default(false),
+  createdBy: varchar("created_by").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const reports = pgTable("reports", {
+  id: serial("id").primaryKey(),
+  name: varchar("name", { length: 100 }).notNull(),
+  type: varchar("type", { length: 50 }).notNull(),
+  query: text("query").notNull(),
+  parameters: jsonb("parameters").default({}),
+  schedule: varchar("schedule", { length: 50 }),
+  recipients: text("recipients").array(),
+  isActive: boolean("is_active").default(true),
+  createdBy: varchar("created_by").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  lastRun: timestamp("last_run"),
+});

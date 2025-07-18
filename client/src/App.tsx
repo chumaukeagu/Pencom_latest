@@ -10,6 +10,10 @@ import ConversationHistory from "@/pages/conversation-history";
 import FAQ from "@/pages/faq";
 import ExternalSources from "@/pages/external-sources";
 import DatabaseSources from "@/pages/database-sources";
+import AdminDashboard from "@/pages/admin-dashboard";
+import SecuritySettings from "@/pages/security-settings";
+import WorkflowManagement from "@/pages/workflow-management";
+import IntegrationManagement from "@/pages/integration-management";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -23,6 +27,10 @@ function Router() {
       <Route path="/faq" component={FAQ} />
       <Route path="/external-sources" component={ExternalSources} />
       <Route path="/database-sources" component={DatabaseSources} />
+      <Route path="/admin-dashboard" component={AdminDashboard} />
+      <Route path="/security-settings" component={SecuritySettings} />
+      <Route path="/workflow-management" component={WorkflowManagement} />
+      <Route path="/integration-management" component={IntegrationManagement} />
       <Route component={NotFound} />
     </Switch>
   );
