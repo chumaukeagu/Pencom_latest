@@ -8,7 +8,12 @@ import { DataMaskingService } from "./data-masking";
 import { externalDataService } from "./external-data";
 
 const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY, // Use regular OpenAI instead of Azure for now
+  apiKey: process.env.AZURE_OPENAI_API_KEY,
+  baseURL: process.env.AZURE_OPENAI_ENDPOINT,
+  defaultQuery: { 'api-version': '2024-02-15-preview' },
+  defaultHeaders: {
+    'api-key': process.env.AZURE_OPENAI_API_KEY,
+  },
 });
 
 export class EnterpriseAIService {
@@ -311,7 +316,7 @@ Return JSON with:
 }`;
 
     const response = await openai.chat.completions.create({
-      model: "gpt-4o", // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
+      model: process.env.AZURE_OPENAI_DEPLOYMENT_NAME || "gpt-4",
       messages: [
         {
           role: "system",
@@ -366,7 +371,7 @@ Return JSON with:
       const departmentContext = userContext ? await this.getDepartmentContext(userContext) : null;
       
       const response = await openai.chat.completions.create({
-        model: "gpt-4o", // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
+        model: process.env.AZURE_OPENAI_DEPLOYMENT_NAME || "gpt-4",
         messages: [
           {
             role: "system",
