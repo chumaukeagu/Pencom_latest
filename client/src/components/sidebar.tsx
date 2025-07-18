@@ -27,7 +27,8 @@ import {
   Shield,
   Workflow,
   Settings,
-  FileBarChart
+  FileBarChart,
+  GitMerge
 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -276,6 +277,15 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
           >
             <FileBarChart className="h-4 w-4" />
             <span>Reports Management</span>
+          </Link>
+          
+          <Link 
+            href="/data-integration-management"
+            className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
+            onClick={onMobileClose}
+          >
+            <GitMerge className="h-4 w-4" />
+            <span>Data Integration</span>
           </Link>
         </div>
       </nav>
