@@ -27,6 +27,7 @@ import integrationRoutes from "./routes/integration";
 import voiceRoutes from "./routes/voice";
 import { reportsRouter } from "./routes/reports";
 import { dataIntegrationRouter } from "./routes/data-integration";
+import { documentSummarizationRouter } from "./routes/document-summarization";
 
 const upload = multer({ 
   storage: multer.memoryStorage(),
@@ -398,6 +399,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.use("/api/voice", voiceRoutes);
   app.use("/api/reports", reportsRouter);
   app.use("/api/data-integration", dataIntegrationRouter);
+  app.use("/api/document-summarization", documentSummarizationRouter);
 
   const httpServer = createServer(app);
   return httpServer;

@@ -16,6 +16,7 @@ import WorkflowManagement from "@/pages/workflow-management";
 import IntegrationManagement from "@/pages/integration-management";
 import ReportsManagement from "@/pages/reports-management";
 import DataIntegrationManagement from "@/pages/data-integration-management";
+import DocumentSummarization from "@/pages/document-summarization";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -35,6 +36,7 @@ function Router() {
       <Route path="/integration-management" component={IntegrationManagement} />
       <Route path="/reports-management" component={ReportsManagement} />
       <Route path="/data-integration-management" component={DataIntegrationManagement} />
+      <Route path="/document-summarization" component={DocumentSummarization} />
       <Route component={NotFound} />
     </Switch>
   );

@@ -33,7 +33,8 @@ import {
   FileBarChart,
   GitMerge,
   Brain,
-  Sparkles
+  Sparkles,
+  BookOpen
 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -264,6 +265,18 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
             </div>
           </DialogContent>
         </Dialog>
+
+        <Button 
+          variant="outline" 
+          className="w-full"
+          onClick={() => {
+            setLocation("/document-summarization");
+            onMobileClose?.();
+          }}
+        >
+          <BookOpen className="h-4 w-4 mr-2" />
+          Document Summarization
+        </Button>
       </div>
 
       {/* Navigation Menu */}
@@ -389,6 +402,15 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
           >
             <GitMerge className="h-4 w-4" />
             <span>Data Integration</span>
+          </Link>
+          
+          <Link 
+            href="/document-summarization"
+            className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
+            onClick={onMobileClose}
+          >
+            <BookOpen className="h-4 w-4" />
+            <span>Document Summarization</span>
           </Link>
         </div>
       </nav>
