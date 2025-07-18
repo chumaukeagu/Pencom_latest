@@ -25,6 +25,7 @@ import securityRoutes from "./routes/security";
 import workflowRoutes from "./routes/workflow";
 import integrationRoutes from "./routes/integration";
 import voiceRoutes from "./routes/voice";
+import { reportsRouter } from "./routes/reports";
 
 const upload = multer({ 
   storage: multer.memoryStorage(),
@@ -394,6 +395,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.use("/api/workflows", workflowRoutes);
   app.use("/api/integrations", integrationRoutes);
   app.use("/api/voice", voiceRoutes);
+  app.use("/api/reports", reportsRouter);
 
   const httpServer = createServer(app);
   return httpServer;

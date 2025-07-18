@@ -14,6 +14,7 @@ import AdminDashboard from "@/pages/admin-dashboard";
 import SecuritySettings from "@/pages/security-settings";
 import WorkflowManagement from "@/pages/workflow-management";
 import IntegrationManagement from "@/pages/integration-management";
+import ReportsManagement from "@/pages/reports-management";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -31,6 +32,7 @@ function Router() {
       <Route path="/security-settings" component={SecuritySettings} />
       <Route path="/workflow-management" component={WorkflowManagement} />
       <Route path="/integration-management" component={IntegrationManagement} />
+      <Route path="/reports-management" component={ReportsManagement} />
       <Route component={NotFound} />
     </Switch>
   );

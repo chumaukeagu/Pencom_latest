@@ -26,7 +26,8 @@ import {
   BarChart3,
   Shield,
   Workflow,
-  Settings
+  Settings,
+  FileBarChart
 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -266,6 +267,15 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
           >
             <Settings className="h-4 w-4" />
             <span>Integration Management</span>
+          </Link>
+          
+          <Link 
+            href="/reports-management"
+            className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
+            onClick={onMobileClose}
+          >
+            <FileBarChart className="h-4 w-4" />
+            <span>Reports Management</span>
           </Link>
         </div>
       </nav>
