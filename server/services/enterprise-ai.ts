@@ -7,14 +7,33 @@ import { DatabaseIntegrationService } from "./database-integration";
 import { DataMaskingService } from "./data-masking";
 import { externalDataService } from "./external-data";
 
-const openai = new OpenAI({
-  apiKey: process.env.AZURE_OPENAI_API_KEY,
-  baseURL: `${process.env.AZURE_OPENAI_ENDPOINT}`,
-  defaultQuery: { 'api-version': '2024-02-15-preview' },
-  defaultHeaders: {
-    'api-key': process.env.AZURE_OPENAI_API_KEY,
-  },
-});
+// Custom Azure OpenAI client using fetch
+async function callAzureOpenAI(messages: any[], options: any = {}) {
+  const response = await fetch(
+    `${process.env.AZURE_OPENAI_ENDPOINT}/openai/deployments/${process.env.AZURE_OPENAI_DEPLOYMENT_NAME}/chat/completions?api-version=2024-02-15-preview`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'api-key': process.env.AZURE_OPENAI_API_KEY || '',
+      },
+      body: JSON.stringify({
+        messages,
+        max_tokens: options.max_tokens || 2500,
+        temperature: options.temperature || 0.8,
+        ...options
+      })
+    }
+  );
+
+  if (!response.ok) {
+    const error = await response.text();
+    throw new Error(`Azure OpenAI API error: ${response.status} - ${error}`);
+  }
+
+  const data = await response.json();
+  return data;
+}
 
 export class EnterpriseAIService {
   // Main AI interpretation with multi-departmental context
@@ -315,9 +334,7 @@ Return JSON with:
   "departmentSpecific": true/false
 }`;
 
-    const response = await openai.chat.completions.create({
-      model: process.env.AZURE_OPENAI_DEPLOYMENT_NAME || "gpt-4",
-      messages: [
+    const response = await callAzureOpenAI([
         {
           role: "system",
           content: "You are an enterprise AI assistant with deep expertise across multiple departments. Provide secure, contextual, and actionable responses."
@@ -326,11 +343,11 @@ Return JSON with:
           role: "user",
           content: prompt
         }
-      ],
-      response_format: { type: "json_object" },
-      temperature: 0.6,
-      max_tokens: 800
-    });
+      ], {
+        response_format: { type: "json_object" },
+        temperature: 0.6,
+        max_tokens: 800
+      });
 
     let result;
     try {
@@ -370,9 +387,7 @@ Return JSON with:
       const recentMessages = messages.slice(-3).join('\n');
       const departmentContext = userContext ? await this.getDepartmentContext(userContext) : null;
       
-      const response = await openai.chat.completions.create({
-        model: process.env.AZURE_OPENAI_DEPLOYMENT_NAME || "gpt-4",
-        messages: [
+      const response = await callAzureOpenAI([
           {
             role: "system",
             content: `Generate a concise, descriptive title (4-6 words) for this ${departmentContext?.capabilities?.specializations?.[0] || 'enterprise'} conversation. Focus on the main topic or question.`
@@ -381,10 +396,7 @@ Return JSON with:
             role: "user",
             content: `Generate a title for this conversation:\n\n${recentMessages}`
           }
-        ],
-        temperature: 0.5,
-        max_tokens: 20
-      });
+        ], { temperature: 0.5, max_tokens: 20 });
 
       return response.choices[0].message.content?.trim() || "Enterprise Conversation";
     } catch (error) {
