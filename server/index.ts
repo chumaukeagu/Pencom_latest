@@ -2,7 +2,7 @@ import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { initializeDatabase } from "./init-database";
-import { initializeEnterpriseDatabase } from "./init-enterprise-database";
+import { initializeEnterpriseDatabase } from "./init-enterprise-tables";
 
 const app = express();
 app.use(express.json());
