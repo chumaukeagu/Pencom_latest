@@ -216,7 +216,11 @@ export default function ChatInterface({ conversationId, onMobileTogglePolicy }: 
             </div>
           ) : (
             messages.map((msg) => (
-              <MessageBubble key={msg.id} message={msg} />
+              <MessageBubble 
+                key={msg.id} 
+                message={msg} 
+                onFollowUpQuestion={(question) => setMessage(question)}
+              />
             ))
           )}
 

@@ -319,4 +319,5 @@ export interface EnhancedAIResponse {
   }>;
   securityWarnings?: string[];
   departmentSpecific?: boolean;
+  followUpQuestions?: string[];
 }

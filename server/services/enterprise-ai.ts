@@ -89,7 +89,8 @@ export class EnterpriseAIService {
         externalSources: [],
         databaseResults: [],
         securityWarnings: ["System error occurred - query may not have been processed securely"],
-        departmentSpecific: false
+        departmentSpecific: false,
+        followUpQuestions: ["Can you try asking a different question?", "Would you like to contact IT support?", "Are you looking for specific policy information?"]
       };
     }
   }
@@ -331,7 +332,8 @@ Return JSON with:
   "escalateToHR": true/false,
   "confidence": 0.0-1.0,
   "securityWarnings": ["Security considerations"],
-  "departmentSpecific": true/false
+  "departmentSpecific": true/false,
+  "followUpQuestions": ["3-4 relevant follow-up questions users might ask"]
 }`;
 
     const response = await callAzureOpenAI([
@@ -360,7 +362,8 @@ Return JSON with:
         escalateToHR: false,
         confidence: 0.3,
         securityWarnings: [],
-        departmentSpecific: false
+        departmentSpecific: false,
+        followUpQuestions: ["Can you provide more specific details?", "What department does this relate to?", "Are you looking for policy information or procedures?"]
       };
     }
 
@@ -377,7 +380,8 @@ Return JSON with:
       })),
       databaseResults: databaseResults,
       securityWarnings: Array.isArray(result.securityWarnings) ? result.securityWarnings : [],
-      departmentSpecific: result.departmentSpecific || false
+      departmentSpecific: result.departmentSpecific || false,
+      followUpQuestions: Array.isArray(result.followUpQuestions) ? result.followUpQuestions : []
     };
   }
 

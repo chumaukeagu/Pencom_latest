@@ -15,6 +15,7 @@ import type { Message } from "@shared/schema";
 
 interface MessageBubbleProps {
   message: Message;
+  onFollowUpQuestion?: (question: string) => void;
 }
 
 interface PolicyResponse {
@@ -28,9 +29,10 @@ interface PolicyResponse {
     url: string;
     relevantInfo: string;
   }>;
+  followUpQuestions?: string[];
 }
 
-export default function MessageBubble({ message }: MessageBubbleProps) {
+export default function MessageBubble({ message, onFollowUpQuestion }: MessageBubbleProps) {
   const isUser = message.isUser;
   
   let parsedContent: PolicyResponse | null = null;
@@ -163,6 +165,30 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
                         </a>
                         <p className="text-xs text-muted-foreground mt-1">{source.relevantInfo}</p>
                       </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Follow-up Questions */}
+              {parsedContent.followUpQuestions && parsedContent.followUpQuestions.length > 0 && (
+                <div className="space-y-2">
+                  <h4 className="text-sm font-medium text-foreground">
+                    💬 Follow-up Questions
+                  </h4>
+                  <div className="grid gap-2">
+                    {parsedContent.followUpQuestions.map((question, index) => (
+                      <Button 
+                        key={index}
+                        variant="outline" 
+                        size="sm" 
+                        className="text-left justify-start bg-blue-50 border-blue-200 text-blue-800 hover:bg-blue-100 text-sm h-auto p-3"
+                        onClick={() => {
+                          onFollowUpQuestion?.(question);
+                        }}
+                      >
+                        {question}
+                      </Button>
                     ))}
                   </div>
                 </div>
