@@ -10,6 +10,24 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+**July 22, 2025:**
+- **Successfully implemented comprehensive real-time upload status toast notifications:**
+  - Added multi-stage upload process notifications (preparation, processing, completion)
+  - Enhanced file selection feedback with file size and name display in toast messages
+  - Integrated permission-based error notifications in global drag overlay component
+  - Added visual upload progress indicators with animated spinners
+  - Improved error handling with detailed descriptive toast messages throughout the system
+  - Toast notifications now provide feedback at every stage: file selection, upload start, processing, success/error states
+  - Fixed JWT authentication middleware consistency issues for proper document upload functionality
+  - Created comprehensive drag-and-drop interface with enhanced visual feedback and animations
+  - Document upload system now works seamlessly with proper authentication and role-based restrictions
+- **Enhanced user experience with immediate feedback system:**
+  - Global drag-and-drop detection works across entire application with toast notifications
+  - File validation includes real-time feedback for file type and size restrictions
+  - Upload progress shows detailed information including file size and processing status
+  - Permission errors display clear, actionable messages for unauthorized access attempts
+  - All components now provide consistent toast notification patterns for better UX
+
 **July 10, 2025:**
 - Added National Pension Commission (PenCom) branding and logo
 - Updated application title and headers to reflect PenCom branding
