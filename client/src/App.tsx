@@ -39,12 +39,26 @@ function Router() {
       <Route path="/faq" component={() => <ProtectedRoute><FAQ /></ProtectedRoute>} />
       <Route path="/external-sources" component={() => 
         <ProtectedRoute>
-          <RoleRestrictedRoute requiredPermission="canAccessExternalSources">
+          <RoleRestrictedRoute 
+            requiredPermission="canAccessExternalSources"
+            fallbackTitle="Administrator Access Required"
+            fallbackDescription="External data sources management is restricted to system administrators only due to security implications."
+          >
             <ExternalSources />
           </RoleRestrictedRoute>
         </ProtectedRoute>
       } />
-      <Route path="/database-sources" component={() => <ProtectedRoute><DatabaseSources /></ProtectedRoute>} />
+      <Route path="/database-sources" component={() => 
+        <ProtectedRoute>
+          <RoleRestrictedRoute 
+            requiredPermission="canAccessDataIntegration"
+            fallbackTitle="Administrator Access Required"
+            fallbackDescription="Database sources and configuration is restricted to system administrators only."
+          >
+            <DatabaseSources />
+          </RoleRestrictedRoute>
+        </ProtectedRoute>
+      } />
       <Route path="/admin-dashboard" component={() => 
         <ProtectedRoute>
           <RoleRestrictedRoute 
@@ -60,8 +74,8 @@ function Router() {
         <ProtectedRoute>
           <RoleRestrictedRoute 
             requiredPermission="canAccessSecurity"
-            fallbackTitle="Security Clearance Required"
-            fallbackDescription="You need restricted-level security clearance or administrator privileges to access security settings."
+            fallbackTitle="Administrator Access Required"
+            fallbackDescription="Security settings are restricted to system administrators only due to critical system security implications."
           >
             <SecuritySettings />
           </RoleRestrictedRoute>
@@ -69,7 +83,11 @@ function Router() {
       } />
       <Route path="/workflow-management" component={() => 
         <ProtectedRoute>
-          <RoleRestrictedRoute requiredPermission="canAccessWorkflows">
+          <RoleRestrictedRoute 
+            requiredPermission="canAccessWorkflows"
+            fallbackTitle="Management Access Required"
+            fallbackDescription="Workflow management requires administrator or manager-level access."
+          >
             <WorkflowManagement />
           </RoleRestrictedRoute>
         </ProtectedRoute>
@@ -78,8 +96,8 @@ function Router() {
         <ProtectedRoute>
           <RoleRestrictedRoute 
             requiredPermission="canAccessIntegration"
-            fallbackTitle="IT Access Required"
-            fallbackDescription="Integration management is restricted to administrators and IT support personnel."
+            fallbackTitle="Administrator Access Required"
+            fallbackDescription="System integration management is restricted to administrators only due to critical system dependencies."
           >
             <IntegrationManagement />
           </RoleRestrictedRoute>
@@ -87,7 +105,11 @@ function Router() {
       } />
       <Route path="/reports-management" component={() => 
         <ProtectedRoute>
-          <RoleRestrictedRoute requiredPermission="canAccessReports">
+          <RoleRestrictedRoute 
+            requiredPermission="canAccessReports"
+            fallbackTitle="Management Access Required"
+            fallbackDescription="Reports management requires administrator or manager-level access to sensitive organizational data."
+          >
             <ReportsManagement />
           </RoleRestrictedRoute>
         </ProtectedRoute>
@@ -96,8 +118,8 @@ function Router() {
         <ProtectedRoute>
           <RoleRestrictedRoute 
             requiredPermission="canAccessDataIntegration"
-            fallbackTitle="Data Access Restricted"
-            fallbackDescription="Advanced data integration features require restricted-level security clearance."
+            fallbackTitle="Administrator Access Required"
+            fallbackDescription="Database and data integration management is restricted to administrators only due to sensitive data access."
           >
             <DataIntegrationManagement />
           </RoleRestrictedRoute>
@@ -108,8 +130,8 @@ function Router() {
         <ProtectedRoute>
           <RoleRestrictedRoute 
             requiredPermission="canAccessIntentAuthorization"
-            fallbackTitle="Maximum Security Required"
-            fallbackDescription="Intent-level authorization management requires secret-level security clearance or administrator privileges."
+            fallbackTitle="Administrator Access Required"
+            fallbackDescription="Intent-level authorization management is restricted to administrators only as it controls core security permissions."
           >
             <IntentAuthorization />
           </RoleRestrictedRoute>

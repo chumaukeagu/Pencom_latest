@@ -342,17 +342,21 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
           >
             <Globe className="h-4 w-4" />
             <span>External Sources</span>
+            <Badge variant="destructive" className="ml-auto text-xs">ADMIN</Badge>
           </Link>
         )}
 
-        <Link 
-          href="/database-sources"
-          className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
-          onClick={onMobileClose}
-        >
-          <Database className="h-4 w-4" />
-          <span>Database Sources</span>
-        </Link>
+        {permissions.canAccessDataIntegration && (
+          <Link 
+            href="/database-sources"
+            className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
+            onClick={onMobileClose}
+          >
+            <Database className="h-4 w-4" />
+            <span>Database Sources</span>
+            <Badge variant="destructive" className="ml-auto text-xs">ADMIN</Badge>
+          </Link>
+        )}
 
         {/* Enterprise Features Section */}
         <div className="pt-4 border-t border-gray-200">
@@ -378,7 +382,7 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
             >
               <Shield className="h-4 w-4" />
               <span>Security Settings</span>
-              <Badge variant="secondary" className="ml-auto text-xs">RESTRICTED</Badge>
+              <Badge variant="destructive" className="ml-auto text-xs">ADMIN</Badge>
             </Link>
           )}
           
@@ -390,6 +394,7 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
             >
               <Workflow className="h-4 w-4" />
               <span>Workflow Management</span>
+              <Badge variant="secondary" className="ml-auto text-xs">MGR</Badge>
             </Link>
           )}
           
@@ -401,7 +406,7 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
             >
               <Settings className="h-4 w-4" />
               <span>Integration Management</span>
-              <Badge variant="outline" className="ml-auto text-xs">IT</Badge>
+              <Badge variant="destructive" className="ml-auto text-xs">ADMIN</Badge>
             </Link>
           )}
           
@@ -413,6 +418,7 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
             >
               <FileBarChart className="h-4 w-4" />
               <span>Reports Management</span>
+              <Badge variant="secondary" className="ml-auto text-xs">MGR</Badge>
             </Link>
           )}
           
@@ -424,7 +430,7 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
             >
               <GitMerge className="h-4 w-4" />
               <span>Data Integration</span>
-              <Badge variant="secondary" className="ml-auto text-xs">RESTRICTED</Badge>
+              <Badge variant="destructive" className="ml-auto text-xs">ADMIN</Badge>
             </Link>
           )}
           
@@ -445,7 +451,7 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
             >
               <Brain className="h-4 w-4" />
               <span>Intent Authorization</span>
-              <Badge variant="destructive" className="ml-auto text-xs">SECRET</Badge>
+              <Badge variant="destructive" className="ml-auto text-xs">ADMIN</Badge>
             </Link>
           )}
         </div>

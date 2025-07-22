@@ -30,6 +30,7 @@ import { reportsRouter } from "./routes/reports";
 import { dataIntegrationRouter } from "./routes/data-integration";
 import { documentSummarizationRouter } from "./routes/document-summarization";
 import intentAuthorizationRoutes from "./routes/intent-authorization";
+import { adminOnlyMiddleware, managerOrAdminMiddleware } from "./middleware/admin-only";
 
 const upload = multer({ 
   storage: multer.memoryStorage(),
@@ -292,8 +293,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Enterprise Database Sources
-  app.get("/api/database-sources", async (req, res) => {
+  // Enterprise Database Sources - ADMIN ONLY (Critical System Configuration)
+  app.get("/api/database-sources", adminOnlyMiddleware, async (req, res) => {
     try {
       const departmentId = req.query.departmentId ? parseInt(req.query.departmentId as string) : undefined;
       const sources = await storage.getDatabaseSources(departmentId);
@@ -303,7 +304,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/database-sources", async (req, res) => {
+  app.post("/api/database-sources", adminOnlyMiddleware, async (req, res) => {
     try {
       const validatedData = insertDatabaseSourceSchema.parse(req.body);
       const source = await storage.createDatabaseSource(validatedData);
@@ -313,8 +314,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Enterprise External Sources (updated to use database)
-  app.get("/api/external-sources", async (req, res) => {
+  // Enterprise External Sources - ADMIN ONLY (External Access Risk)
+  app.get("/api/external-sources", adminOnlyMiddleware, async (req, res) => {
     try {
       const departmentId = req.query.departmentId ? parseInt(req.query.departmentId as string) : undefined;
       const sources = await storage.getExternalSources(departmentId);
@@ -324,7 +325,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/external-sources", async (req, res) => {
+  app.post("/api/external-sources", adminOnlyMiddleware, async (req, res) => {
     try {
       const validatedData = insertExternalSourceSchema.parse(req.body);
       const source = await storage.createExternalSource(validatedData);
@@ -334,7 +335,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/external-sources/:id", async (req, res) => {
+  app.put("/api/external-sources/:id", adminOnlyMiddleware, async (req, res) => {
     try {
       const { id } = req.params;
       const updates = req.body;
@@ -349,7 +350,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/external-sources/:id", async (req, res) => {
+  app.delete("/api/external-sources/:id", adminOnlyMiddleware, async (req, res) => {
     try {
       const { id } = req.params;
       const success = await storage.deleteExternalSource(id);
@@ -399,16 +400,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Register enterprise route handlers
+  // Register enterprise route handlers with role-based restrictions
   app.use("/api/analytics", analyticsRoutes);
-  app.use("/api/security", securityRoutes);
-  app.use("/api/workflows", workflowRoutes);
-  app.use("/api/integrations", integrationRoutes);
+  app.use("/api/security", adminOnlyMiddleware, securityRoutes); // ADMIN ONLY - System Security
+  app.use("/api/workflows", managerOrAdminMiddleware, workflowRoutes); // Admin/Manager Only
+  app.use("/api/integrations", adminOnlyMiddleware, integrationRoutes); // ADMIN ONLY - System Integration
   app.use("/api/voice", voiceRoutes);
-  app.use("/api/reports", reportsRouter);
-  app.use("/api/data-integration", dataIntegrationRouter);
-  app.use("/api/document-summarization", documentSummarizationRouter);
-  app.use("/api/intent-authorization", intentAuthorizationRoutes);
+  app.use("/api/reports", managerOrAdminMiddleware, reportsRouter); // Admin/Manager Only - Sensitive Data
+  app.use("/api/data-integration", adminOnlyMiddleware, dataIntegrationRouter); // ADMIN ONLY - Database Access
+  app.use("/api/document-summarization", documentSummarizationRouter); // Available to all authenticated users
+  app.use("/api/intent-authorization", adminOnlyMiddleware, intentAuthorizationRoutes); // ADMIN ONLY - Core Security
 
   const httpServer = createServer(app);
   return httpServer;

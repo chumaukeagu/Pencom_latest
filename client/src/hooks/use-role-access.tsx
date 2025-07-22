@@ -53,38 +53,38 @@ export function useRoleAccess(): RolePermissions & { userRole: string; securityC
   const hasSecretAccess = ["secret", "top_secret"].includes(securityClearance);
 
   return {
-    // Admin Dashboard - Only Administrators
+    // Admin Dashboard - ADMIN ONLY
     canAccessAdmin: isAdmin,
     
-    // Security Settings - Admin and users with restricted+ clearance
-    canAccessSecurity: isAdmin || hasRestrictedAccess,
+    // Security Settings - ADMIN ONLY (Critical system security)
+    canAccessSecurity: isAdmin,
     
-    // Reports Management - Admin, Managers, and users with confidential+ clearance
-    canAccessReports: isAdmin || isManager || hasConfidentialAccess,
+    // Reports Management - Admin and Managers only (sensitive data access)
+    canAccessReports: isAdmin || isManager,
     
-    // Integration Management - Admin and IT Support
-    canAccessIntegration: isAdmin || isITSupport,
+    // Integration Management - ADMIN ONLY (System integrations are critical)
+    canAccessIntegration: isAdmin,
     
-    // Workflow Management - Admin, Managers, and IT Support
-    canAccessWorkflows: isAdmin || isManager || isITSupport,
+    // Workflow Management - Admin and Managers only
+    canAccessWorkflows: isAdmin || isManager,
     
-    // Data Integration - Admin and users with restricted+ clearance
-    canAccessDataIntegration: isAdmin || hasRestrictedAccess,
+    // Data Integration - ADMIN ONLY (Database access is highly sensitive)
+    canAccessDataIntegration: isAdmin,
     
-    // Intent Authorization - Admin and users with secret+ clearance
-    canAccessIntentAuthorization: isAdmin || hasSecretAccess,
+    // Intent Authorization - ADMIN ONLY (Core security feature)
+    canAccessIntentAuthorization: isAdmin,
     
-    // User Management - Only Admin
+    // User Management - ADMIN ONLY
     canManageUsers: isAdmin,
     
     // View All Conversations - Admin and Managers
     canViewAllConversations: isAdmin || isManager,
     
-    // Delete Documents - Admin, Managers, and users with confidential+ clearance
-    canDeleteDocuments: isAdmin || isManager || hasConfidentialAccess,
+    // Delete Documents - Admin and Managers only
+    canDeleteDocuments: isAdmin || isManager,
     
-    // External Sources - Admin, IT Support, and users with confidential+ clearance
-    canAccessExternalSources: isAdmin || isITSupport || hasConfidentialAccess,
+    // External Sources - ADMIN ONLY (External access is high risk)
+    canAccessExternalSources: isAdmin,
 
     userRole: getRoleName(roleId),
     securityClearance: securityClearance
