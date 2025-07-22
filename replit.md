@@ -157,6 +157,11 @@ Preferred communication style: Simple, everyday language.
     - Implemented informative alert explaining manager-only document upload policy
     - Protected backend API routes (/api/policies/upload, /api/policies/:id DELETE) with manager middleware
     - Added department-based validation for document management within user's department
+    - **Updated document categories for multi-departmental enterprise:**
+      - Replaced HR-only categories with comprehensive enterprise categories
+      - Added categories: Finance & Accounting, Information Technology, Operations & Procedures, Legal & Compliance, Governance & Risk, Regulatory Affairs, Pension Administration, Audit & Quality, Strategic Planning
+      - Updated sample policies to reflect diverse departmental functions and enterprise scope
+      - Enhanced policy content to cover financial, IT security, risk management, and operational procedures
 
 ## System Architecture
 

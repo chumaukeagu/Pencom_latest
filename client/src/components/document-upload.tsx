@@ -135,15 +135,19 @@ export default function DocumentUpload({ onClose, onUpload }: DocumentUploadProp
   };
 
   const categories = [
-    "Benefits",
-    "Leave and Time Off",
-    "Work Arrangement",
-    "Performance",
-    "Training and Development",
-    "Code of Conduct",
-    "Safety and Security",
-    "Compensation",
-    "General HR"
+    "Human Resources",
+    "Finance & Accounting",
+    "Information Technology",
+    "Operations & Procedures",
+    "Legal & Compliance",
+    "Governance & Risk",
+    "Regulatory Affairs",
+    "Pension Administration",
+    "Training & Development",
+    "Safety & Security",
+    "Audit & Quality",
+    "Strategic Planning",
+    "General Policy"
   ];
 
   return (
