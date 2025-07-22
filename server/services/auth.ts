@@ -1,216 +1,259 @@
-import { Request, Response, NextFunction } from "express";
-import { db } from "../db";
-import { users, roles, departments, intentPermissions } from "@shared/schema";
-import { eq, and } from "drizzle-orm";
-import type { UserContext } from "@shared/schema";
+import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
+import { db } from '../db';
+import { users } from '@shared/schema';
+import { eq } from 'drizzle-orm';
+import { Request, Response, NextFunction } from 'express';
 
-export interface AuthenticatedRequest extends Request {
-  user: any;
-  userContext?: UserContext;
+const JWT_SECRET = process.env.JWT_SECRET || 'your-jwt-secret-key-change-in-production';
+const JWT_EXPIRES_IN = '7d';
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  departmentId: number;
+  roleId: number;
+  securityClearance: string;
 }
 
-// Enhanced authentication middleware with role-based access
-export const isAuthenticated = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  const user = req.user as any;
+export interface UserContext {
+  userId: string;
+  roleId: number;
+  departmentId: number;
+  securityClearance: string;
+  permissions: string[];
+}
 
-  if (!req.isAuthenticated() || !user.expires_at) {
-    return res.status(401).json({ message: "Unauthorized" });
-  }
+// Hash password
+export async function hashPassword(password: string): Promise<string> {
+  const saltRounds = 12;
+  return bcrypt.hash(password, saltRounds);
+}
 
-  const now = Math.floor(Date.now() / 1000);
-  if (now <= user.expires_at) {
-    // Get user context from database
-    const userContext = await getUserContext(user.claims.sub);
-    if (!userContext) {
-      return res.status(401).json({ message: "User not found" });
-    }
-    
-    req.userContext = userContext;
-    return next();
-  }
+// Verify password
+export async function verifyPassword(password: string, hash: string): Promise<boolean> {
+  return bcrypt.compare(password, hash);
+}
 
-  // Token refresh logic (existing code from original implementation)
-  const refreshToken = user.refresh_token;
-  if (!refreshToken) {
-    res.status(401).json({ message: "Unauthorized" });
-    return;
-  }
+// Generate JWT token
+export function generateToken(user: AuthUser): string {
+  return jwt.sign(
+    {
+      id: user.id,
+      email: user.email,
+      roleId: user.roleId,
+      departmentId: user.departmentId,
+    },
+    JWT_SECRET,
+    { expiresIn: JWT_EXPIRES_IN }
+  );
+}
 
+// Verify JWT token
+export function verifyToken(token: string): any {
   try {
-    // Refresh token logic would go here
-    const userContext = await getUserContext(user.claims.sub);
-    if (!userContext) {
-      return res.status(401).json({ message: "User not found" });
-    }
-    
-    req.userContext = userContext;
-    return next();
+    return jwt.verify(token, JWT_SECRET);
   } catch (error) {
-    res.status(401).json({ message: "Unauthorized" });
-    return;
-  }
-};
-
-// Get user context with department, role, and permissions
-export async function getUserContext(userId: string): Promise<UserContext | null> {
-  try {
-    const [userRecord] = await db
-      .select({
-        userId: users.id,
-        departmentId: users.departmentId,
-        roleId: users.roleId,
-        securityClearance: users.securityClearance,
-        isActive: users.isActive,
-        permissions: roles.permissions,
-        departmentName: departments.name,
-        roleName: roles.name,
-      })
-      .from(users)
-      .leftJoin(roles, eq(users.roleId, roles.id))
-      .leftJoin(departments, eq(users.departmentId, departments.id))
-      .where(eq(users.id, userId))
-      .limit(1);
-
-    if (!userRecord || !userRecord.isActive) {
-      return null;
-    }
-
-    return {
-      userId: userRecord.userId,
-      departmentId: userRecord.departmentId || 0,
-      roleId: userRecord.roleId || 0,
-      securityClearance: userRecord.securityClearance || "basic",
-      permissions: (userRecord.permissions as string[]) || [],
-    };
-  } catch (error) {
-    console.error("Error getting user context:", error);
     return null;
   }
 }
 
-// Role-based authorization middleware
-export const requireRole = (requiredRoles: string[]) => {
-  return async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    const userContext = req.userContext;
-    if (!userContext) {
-      return res.status(403).json({ message: "Access denied - no user context" });
+// Login user
+export async function loginUser(email: string, password: string): Promise<{ user: AuthUser; token: string } | null> {
+  try {
+    // Find user by email
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(eq(users.email, email))
+      .limit(1);
+
+    if (!user || !user.passwordHash) {
+      return null;
     }
 
-    try {
-      const [userRole] = await db
-        .select({ name: roles.name })
-        .from(roles)
-        .where(eq(roles.id, userContext.roleId))
-        .limit(1);
-
-      if (!userRole || !requiredRoles.includes(userRole.name)) {
-        return res.status(403).json({ message: "Access denied - insufficient role" });
-      }
-
-      next();
-    } catch (error) {
-      console.error("Error checking role:", error);
-      res.status(500).json({ message: "Authorization error" });
-    }
-  };
-};
-
-// Department-based authorization middleware
-export const requireDepartment = (requiredDepartments: string[]) => {
-  return async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    const userContext = req.userContext;
-    if (!userContext) {
-      return res.status(403).json({ message: "Access denied - no user context" });
+    // Verify password
+    const isValidPassword = await verifyPassword(password, user.passwordHash);
+    if (!isValidPassword) {
+      return null;
     }
 
-    try {
-      const [userDepartment] = await db
-        .select({ name: departments.name })
-        .from(departments)
-        .where(eq(departments.id, userContext.departmentId))
-        .limit(1);
+    // Update last login
+    await db
+      .update(users)
+      .set({ lastLoginAt: new Date() })
+      .where(eq(users.id, user.id));
 
-      if (!userDepartment || !requiredDepartments.includes(userDepartment.name)) {
-        return res.status(403).json({ message: "Access denied - wrong department" });
-      }
+    const authUser: AuthUser = {
+      id: user.id,
+      email: user.email!,
+      firstName: user.firstName!,
+      lastName: user.lastName!,
+      departmentId: user.departmentId!,
+      roleId: user.roleId!,
+      securityClearance: user.securityClearance!,
+    };
 
-      next();
-    } catch (error) {
-      console.error("Error checking department:", error);
-      res.status(500).json({ message: "Authorization error" });
-    }
-  };
-};
+    const token = generateToken(authUser);
 
-// Intent-level authorization middleware
-export const requireIntentPermission = (intent: string) => {
-  return async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    const userContext = req.userContext;
-    if (!userContext) {
-      return res.status(403).json({ message: "Access denied - no user context" });
-    }
-
-    try {
-      const [permission] = await db
-        .select()
-        .from(intentPermissions)
-        .where(
-          and(
-            eq(intentPermissions.intent, intent),
-            eq(intentPermissions.roleId, userContext.roleId),
-            eq(intentPermissions.isAllowed, true)
-          )
-        )
-        .limit(1);
-
-      if (!permission) {
-        return res.status(403).json({ 
-          message: `Access denied - insufficient permissions for ${intent}` 
-        });
-      }
-
-      next();
-    } catch (error) {
-      console.error("Error checking intent permission:", error);
-      res.status(500).json({ message: "Authorization error" });
-    }
-  };
-};
-
-// Security clearance check middleware
-export const requireSecurityClearance = (requiredClearance: string) => {
-  const clearanceLevels = {
-    "basic": 1,
-    "confidential": 2,
-    "secret": 3,
-    "top-secret": 4
-  };
-
-  return (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    const userContext = req.userContext;
-    if (!userContext) {
-      return res.status(403).json({ message: "Access denied - no user context" });
-    }
-
-    const userLevel = clearanceLevels[userContext.securityClearance as keyof typeof clearanceLevels] || 0;
-    const requiredLevel = clearanceLevels[requiredClearance as keyof typeof clearanceLevels] || 0;
-
-    if (userLevel < requiredLevel) {
-      return res.status(403).json({ 
-        message: `Access denied - insufficient security clearance` 
-      });
-    }
-
-    next();
-  };
-};
-
-// Permission check utility
-export function hasPermission(userContext: UserContext, permission: string): boolean {
-  return userContext.permissions.includes(permission);
+    return { user: authUser, token };
+  } catch (error) {
+    console.error('Login error:', error);
+    return null;
+  }
 }
 
-// Department access check utility
-export function hasDepartmentAccess(userContext: UserContext, departmentId: number): boolean {
-  return userContext.departmentId === departmentId || hasPermission(userContext, "cross-department-access");
+// Register user (for admin use)
+export async function registerUser(userData: {
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  departmentId: number;
+  roleId: number;
+  securityClearance?: string;
+}): Promise<AuthUser | null> {
+  try {
+    // Check if user already exists
+    const existingUser = await db
+      .select()
+      .from(users)
+      .where(eq(users.email, userData.email))
+      .limit(1);
+
+    if (existingUser.length > 0) {
+      throw new Error('User already exists');
+    }
+
+    // Hash password
+    const passwordHash = await hashPassword(userData.password);
+
+    // Generate user ID
+    const userId = `user-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+
+    // Create user
+    const [newUser] = await db
+      .insert(users)
+      .values({
+        id: userId,
+        email: userData.email,
+        firstName: userData.firstName,
+        lastName: userData.lastName,
+        departmentId: userData.departmentId,
+        roleId: userData.roleId,
+        securityClearance: userData.securityClearance || 'basic',
+        passwordHash,
+        isActive: true,
+        passwordChangedAt: new Date(),
+      })
+      .returning();
+
+    return {
+      id: newUser.id,
+      email: newUser.email!,
+      firstName: newUser.firstName!,
+      lastName: newUser.lastName!,
+      departmentId: newUser.departmentId!,
+      roleId: newUser.roleId!,
+      securityClearance: newUser.securityClearance!,
+    };
+  } catch (error) {
+    console.error('Registration error:', error);
+    return null;
+  }
+}
+
+// Get user by ID
+export async function getUserById(userId: string): Promise<AuthUser | null> {
+  try {
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
+
+    if (!user) {
+      return null;
+    }
+
+    return {
+      id: user.id,
+      email: user.email!,
+      firstName: user.firstName!,
+      lastName: user.lastName!,
+      departmentId: user.departmentId!,
+      roleId: user.roleId!,
+      securityClearance: user.securityClearance!,
+    };
+  } catch (error) {
+    console.error('Get user error:', error);
+    return null;
+  }
+}
+
+// Get user context for authorization
+export async function getUserContext(userId: string): Promise<UserContext> {
+  const user = await getUserById(userId);
+  
+  if (!user) {
+    // Return guest context
+    return {
+      userId: 'guest',
+      roleId: 4, // Employee role
+      departmentId: 1,
+      securityClearance: 'basic',
+      permissions: ['basic-access']
+    };
+  }
+
+  // Basic permissions based on role and security clearance
+  const permissions: string[] = ['basic-access'];
+  
+  // Add permissions based on role
+  if (user.roleId === 1) permissions.push('admin-access', 'system-admin');
+  if (user.roleId <= 3) permissions.push('manager-access');
+  if (user.securityClearance !== 'basic') permissions.push('sensitive-data');
+
+  return {
+    userId: user.id,
+    roleId: user.roleId,
+    departmentId: user.departmentId,
+    securityClearance: user.securityClearance,
+    permissions
+  };
+}
+
+// Authentication middleware
+export function authenticateToken(req: Request, res: Response, next: NextFunction) {
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.split(' ')[1]; // Bearer TOKEN
+
+  if (!token) {
+    return res.sendStatus(401);
+  }
+
+  const decoded = verifyToken(token);
+  if (!decoded) {
+    return res.sendStatus(403);
+  }
+
+  (req as any).user = decoded;
+  next();
+}
+
+// Optional authentication middleware (doesn't block if no token)
+export function optionalAuth(req: Request, res: Response, next: NextFunction) {
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.split(' ')[1];
+
+  if (token) {
+    const decoded = verifyToken(token);
+    if (decoded) {
+      (req as any).user = decoded;
+    }
+  }
+
+  next();
 }

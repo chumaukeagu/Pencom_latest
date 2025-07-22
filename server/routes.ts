@@ -4,8 +4,9 @@ import { storage } from "./storage";
 import { interpretPolicyQuery, generateConversationTitle } from "./services/openai";
 import { EnterpriseAIService } from "./services/enterprise-ai";
 import { DatabaseIntegrationService } from "./services/database-integration";
-import { isAuthenticated, getUserContext, AuthenticatedRequest } from "./services/auth";
+import { optionalAuth } from "./services/auth";
 import { externalDataService } from "./services/external-data";
+import authRoutes from "./routes/auth";
 import { 
   insertConversationSchema, 
   insertMessageSchema, 
@@ -36,6 +37,12 @@ const upload = multer({
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Authentication routes
+  app.use("/api/auth", authRoutes);
+  
+  // Apply optional authentication to all API routes
+  app.use("/api", optionalAuth);
+
   // Get all conversations
   app.get("/api/conversations", async (req, res) => {
     try {

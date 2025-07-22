@@ -40,6 +40,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { Conversation, Department } from "@shared/schema";
 import logoPath from "@assets/PenComlogo_1752146298998.png";
+import UserMenu from "@/components/user-menu";
 
 interface SidebarProps {
   currentConversationId: number | null;
@@ -161,18 +162,21 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
     <div className="h-full flex flex-col">
       {/* Header */}
       <div className="p-6 border-b border-gray-200">
-        <div className="flex items-center space-x-3">
-          <div className="w-12 h-12 flex items-center justify-center">
-            <img 
-              src={logoPath} 
-              alt="National Pension Commission" 
-              className="w-52 h-52 object-contain"
-            />
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-3">
+            <div className="w-12 h-12 flex items-center justify-center">
+              <img 
+                src={logoPath} 
+                alt="National Pension Commission" 
+                className="w-52 h-52 object-contain"
+              />
+            </div>
+            <div>
+              <h1 className="text-xl font-semibold text-foreground">PenCom Enterprise Assistant</h1>
+              <p className="text-sm text-muted-foreground">Multi-Department Support</p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-xl font-semibold text-foreground">PenCom Enterprise Assistant</h1>
-            <p className="text-sm text-muted-foreground">Multi-Department Support</p>
-          </div>
+          <UserMenu />
         </div>
       </div>
 

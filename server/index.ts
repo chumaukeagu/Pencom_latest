@@ -4,6 +4,7 @@ import { setupVite, serveStatic, log } from "./vite";
 import { initializeDatabase } from "./init-database";
 import { initializeEnterpriseDatabase } from "./init-enterprise-tables";
 import { initializeIntentPermissions } from "./init-intent-permissions";
+import { initializeUserPasswords } from "./init-user-passwords";
 
 const app = express();
 app.use(express.json());
@@ -44,6 +45,7 @@ app.use((req, res, next) => {
   await initializeDatabase();
   await initializeEnterpriseDatabase();
   await initializeIntentPermissions();
+  await initializeUserPasswords();
 
   const server = await registerRoutes(app);
 
