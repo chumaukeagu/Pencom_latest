@@ -21,7 +21,7 @@ export const adminOnlyMiddleware = (req: AuthenticatedRequest, res: Response, ne
       });
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key') as any;
+    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-jwt-secret-key-change-in-production') as any;
     req.user = decoded;
 
     // Check if user is administrator (roleId === 1)
@@ -54,7 +54,7 @@ export const managerOrAdminMiddleware = (req: AuthenticatedRequest, res: Respons
       });
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key') as any;
+    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-jwt-secret-key-change-in-production') as any;
     req.user = decoded;
 
     // Check if user is administrator (1) or manager (2, 3)
