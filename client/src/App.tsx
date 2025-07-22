@@ -22,6 +22,7 @@ import AuthPage from "@/pages/auth";
 import NotFound from "@/pages/not-found";
 import { AuthProvider } from "@/hooks/use-auth";
 import ProtectedRoute from "@/components/protected-route";
+import RoleRestrictedRoute from "@/components/role-restricted-route";
 
 function Router() {
   return (
@@ -36,16 +37,84 @@ function Router() {
       <Route path="/document-library" component={() => <ProtectedRoute><DocumentLibrary /></ProtectedRoute>} />
       <Route path="/conversation-history" component={() => <ProtectedRoute><ConversationHistory /></ProtectedRoute>} />
       <Route path="/faq" component={() => <ProtectedRoute><FAQ /></ProtectedRoute>} />
-      <Route path="/external-sources" component={() => <ProtectedRoute><ExternalSources /></ProtectedRoute>} />
+      <Route path="/external-sources" component={() => 
+        <ProtectedRoute>
+          <RoleRestrictedRoute requiredPermission="canAccessExternalSources">
+            <ExternalSources />
+          </RoleRestrictedRoute>
+        </ProtectedRoute>
+      } />
       <Route path="/database-sources" component={() => <ProtectedRoute><DatabaseSources /></ProtectedRoute>} />
-      <Route path="/admin-dashboard" component={() => <ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
-      <Route path="/security-settings" component={() => <ProtectedRoute><SecuritySettings /></ProtectedRoute>} />
-      <Route path="/workflow-management" component={() => <ProtectedRoute><WorkflowManagement /></ProtectedRoute>} />
-      <Route path="/integration-management" component={() => <ProtectedRoute><IntegrationManagement /></ProtectedRoute>} />
-      <Route path="/reports-management" component={() => <ProtectedRoute><ReportsManagement /></ProtectedRoute>} />
-      <Route path="/data-integration-management" component={() => <ProtectedRoute><DataIntegrationManagement /></ProtectedRoute>} />
+      <Route path="/admin-dashboard" component={() => 
+        <ProtectedRoute>
+          <RoleRestrictedRoute 
+            requiredPermission="canAccessAdmin"
+            fallbackTitle="Administrator Access Required"
+            fallbackDescription="This dashboard is only accessible to system administrators."
+          >
+            <AdminDashboard />
+          </RoleRestrictedRoute>
+        </ProtectedRoute>
+      } />
+      <Route path="/security-settings" component={() => 
+        <ProtectedRoute>
+          <RoleRestrictedRoute 
+            requiredPermission="canAccessSecurity"
+            fallbackTitle="Security Clearance Required"
+            fallbackDescription="You need restricted-level security clearance or administrator privileges to access security settings."
+          >
+            <SecuritySettings />
+          </RoleRestrictedRoute>
+        </ProtectedRoute>
+      } />
+      <Route path="/workflow-management" component={() => 
+        <ProtectedRoute>
+          <RoleRestrictedRoute requiredPermission="canAccessWorkflows">
+            <WorkflowManagement />
+          </RoleRestrictedRoute>
+        </ProtectedRoute>
+      } />
+      <Route path="/integration-management" component={() => 
+        <ProtectedRoute>
+          <RoleRestrictedRoute 
+            requiredPermission="canAccessIntegration"
+            fallbackTitle="IT Access Required"
+            fallbackDescription="Integration management is restricted to administrators and IT support personnel."
+          >
+            <IntegrationManagement />
+          </RoleRestrictedRoute>
+        </ProtectedRoute>
+      } />
+      <Route path="/reports-management" component={() => 
+        <ProtectedRoute>
+          <RoleRestrictedRoute requiredPermission="canAccessReports">
+            <ReportsManagement />
+          </RoleRestrictedRoute>
+        </ProtectedRoute>
+      } />
+      <Route path="/data-integration-management" component={() => 
+        <ProtectedRoute>
+          <RoleRestrictedRoute 
+            requiredPermission="canAccessDataIntegration"
+            fallbackTitle="Data Access Restricted"
+            fallbackDescription="Advanced data integration features require restricted-level security clearance."
+          >
+            <DataIntegrationManagement />
+          </RoleRestrictedRoute>
+        </ProtectedRoute>
+      } />
       <Route path="/document-summarization" component={() => <ProtectedRoute><DocumentSummarization /></ProtectedRoute>} />
-      <Route path="/intent-authorization" component={() => <ProtectedRoute><IntentAuthorization /></ProtectedRoute>} />
+      <Route path="/intent-authorization" component={() => 
+        <ProtectedRoute>
+          <RoleRestrictedRoute 
+            requiredPermission="canAccessIntentAuthorization"
+            fallbackTitle="Maximum Security Required"
+            fallbackDescription="Intent-level authorization management requires secret-level security clearance or administrator privileges."
+          >
+            <IntentAuthorization />
+          </RoleRestrictedRoute>
+        </ProtectedRoute>
+      } />
       
       {/* 404 fallback */}
       <Route component={NotFound} />

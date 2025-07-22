@@ -41,6 +41,7 @@ import { useToast } from "@/hooks/use-toast";
 import type { Conversation, Department } from "@shared/schema";
 import logoPath from "@assets/PenComlogo_1752146298998.png";
 import UserMenu from "@/components/user-menu";
+import { useRoleAccess } from "@/hooks/use-role-access";
 
 interface SidebarProps {
   currentConversationId: number | null;
@@ -55,6 +56,7 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
   const [aiQueryText, setAIQueryText] = useState("");
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const permissions = useRoleAccess();
 
   const { data: conversations = [] } = useQuery<Conversation[]>({
     queryKey: ["/api/conversations"],
@@ -332,14 +334,16 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
           <span>FAQ</span>
         </Link>
         
-        <Link 
-          href="/external-sources"
-          className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
-          onClick={onMobileClose}
-        >
-          <Globe className="h-4 w-4" />
-          <span>External Sources</span>
-        </Link>
+        {permissions.canAccessExternalSources && (
+          <Link 
+            href="/external-sources"
+            className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
+            onClick={onMobileClose}
+          >
+            <Globe className="h-4 w-4" />
+            <span>External Sources</span>
+          </Link>
+        )}
 
         <Link 
           href="/database-sources"
@@ -354,59 +358,75 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
         <div className="pt-4 border-t border-gray-200">
           <p className="text-xs font-medium text-muted-foreground mb-2 px-4">Enterprise Features</p>
           
-          <Link 
-            href="/admin-dashboard"
-            className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
-            onClick={onMobileClose}
-          >
-            <BarChart3 className="h-4 w-4" />
-            <span>Admin Dashboard</span>
-          </Link>
+          {permissions.canAccessAdmin && (
+            <Link 
+              href="/admin-dashboard"
+              className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
+              onClick={onMobileClose}
+            >
+              <BarChart3 className="h-4 w-4" />
+              <span>Admin Dashboard</span>
+              <Badge variant="destructive" className="ml-auto text-xs">ADMIN</Badge>
+            </Link>
+          )}
           
-          <Link 
-            href="/security-settings"
-            className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
-            onClick={onMobileClose}
-          >
-            <Shield className="h-4 w-4" />
-            <span>Security Settings</span>
-          </Link>
+          {permissions.canAccessSecurity && (
+            <Link 
+              href="/security-settings"
+              className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
+              onClick={onMobileClose}
+            >
+              <Shield className="h-4 w-4" />
+              <span>Security Settings</span>
+              <Badge variant="secondary" className="ml-auto text-xs">RESTRICTED</Badge>
+            </Link>
+          )}
           
-          <Link 
-            href="/workflow-management"
-            className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
-            onClick={onMobileClose}
-          >
-            <Workflow className="h-4 w-4" />
-            <span>Workflow Management</span>
-          </Link>
+          {permissions.canAccessWorkflows && (
+            <Link 
+              href="/workflow-management"
+              className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
+              onClick={onMobileClose}
+            >
+              <Workflow className="h-4 w-4" />
+              <span>Workflow Management</span>
+            </Link>
+          )}
           
-          <Link 
-            href="/integration-management"
-            className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
-            onClick={onMobileClose}
-          >
-            <Settings className="h-4 w-4" />
-            <span>Integration Management</span>
-          </Link>
+          {permissions.canAccessIntegration && (
+            <Link 
+              href="/integration-management"
+              className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
+              onClick={onMobileClose}
+            >
+              <Settings className="h-4 w-4" />
+              <span>Integration Management</span>
+              <Badge variant="outline" className="ml-auto text-xs">IT</Badge>
+            </Link>
+          )}
           
-          <Link 
-            href="/reports-management"
-            className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
-            onClick={onMobileClose}
-          >
-            <FileBarChart className="h-4 w-4" />
-            <span>Reports Management</span>
-          </Link>
+          {permissions.canAccessReports && (
+            <Link 
+              href="/reports-management"
+              className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
+              onClick={onMobileClose}
+            >
+              <FileBarChart className="h-4 w-4" />
+              <span>Reports Management</span>
+            </Link>
+          )}
           
-          <Link 
-            href="/data-integration-management"
-            className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
-            onClick={onMobileClose}
-          >
-            <GitMerge className="h-4 w-4" />
-            <span>Data Integration</span>
-          </Link>
+          {permissions.canAccessDataIntegration && (
+            <Link 
+              href="/data-integration-management"
+              className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
+              onClick={onMobileClose}
+            >
+              <GitMerge className="h-4 w-4" />
+              <span>Data Integration</span>
+              <Badge variant="secondary" className="ml-auto text-xs">RESTRICTED</Badge>
+            </Link>
+          )}
           
           <Link 
             href="/document-summarization"
@@ -417,14 +437,17 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
             <span>Document Summarization</span>
           </Link>
           
-          <Link 
-            href="/intent-authorization"
-            className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
-            onClick={onMobileClose}
-          >
-            <Shield className="h-4 w-4" />
-            <span>Intent Authorization</span>
-          </Link>
+          {permissions.canAccessIntentAuthorization && (
+            <Link 
+              href="/intent-authorization"
+              className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
+              onClick={onMobileClose}
+            >
+              <Brain className="h-4 w-4" />
+              <span>Intent Authorization</span>
+              <Badge variant="destructive" className="ml-auto text-xs">SECRET</Badge>
+            </Link>
+          )}
         </div>
       </nav>
 
