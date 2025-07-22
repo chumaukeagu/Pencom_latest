@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { CloudUpload, FileText } from "lucide-react";
 import { useRoleAccess } from "@/hooks/use-role-access";
+import { useToast } from "@/hooks/use-toast";
 
 interface GlobalDragOverlayProps {
   onFileSelect: (file: File) => void;
@@ -10,6 +11,7 @@ export default function GlobalDragOverlay({ onFileSelect }: GlobalDragOverlayPro
   const [isDragActive, setIsDragActive] = useState(false);
   const [dragCounter, setDragCounter] = useState(0);
   const { canUploadDocuments } = useRoleAccess();
+  const { toast } = useToast();
 
   useEffect(() => {
     const handleDragEnter = (e: DragEvent) => {
@@ -42,10 +44,21 @@ export default function GlobalDragOverlay({ onFileSelect }: GlobalDragOverlayPro
       setIsDragActive(false);
       setDragCounter(0);
 
-      if (!canUploadDocuments) return;
+      if (!canUploadDocuments) {
+        toast({
+          title: "Upload not allowed",
+          description: "You don't have permission to upload documents",
+          variant: "destructive",
+        });
+        return;
+      }
 
       const files = Array.from(e.dataTransfer?.files || []);
       if (files.length > 0) {
+        toast({
+          title: "File dropped",
+          description: `Processing "${files[0].name}" for upload...`,
+        });
         onFileSelect(files[0]);
       }
     };

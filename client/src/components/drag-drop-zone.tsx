@@ -82,6 +82,12 @@ export default function DragDropZone({
       return;
     }
 
+    // Show successful file selection toast
+    toast({
+      title: "File ready for upload",
+      description: `"${selectedFile.name}" (${(selectedFile.size / 1024 / 1024).toFixed(1)}MB) is ready to be uploaded`,
+    });
+
     onFileSelect(selectedFile);
   };
 

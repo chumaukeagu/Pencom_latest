@@ -41,6 +41,21 @@ export default function DocumentUpload({ onClose, onUpload, initialFile }: Docum
         throw new Error("Please fill in all required fields");
       }
 
+      // Show initial upload starting toast
+      toast({
+        title: "Upload started",
+        description: `Preparing to upload "${file.name}"...`,
+      });
+
+      // Add a slight delay to show the preparation toast
+      await new Promise(resolve => setTimeout(resolve, 500));
+
+      // Show processing toast
+      toast({
+        title: "Processing file",
+        description: `Uploading ${(file.size / 1024 / 1024).toFixed(1)}MB file...`,
+      });
+
       const formData = new FormData();
       formData.append('file', file);
       formData.append('title', title);
@@ -48,19 +63,23 @@ export default function DocumentUpload({ onClose, onUpload, initialFile }: Docum
 
       const response = await fetch('/api/policies/upload', {
         method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('auth_token')}`
+        },
         body: formData,
       });
 
       if (!response.ok) {
-        throw new Error('Upload failed');
+        const error = await response.json();
+        throw new Error(error.message || 'Upload failed');
       }
 
       return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       toast({
-        title: "Success",
-        description: "Policy document uploaded successfully",
+        title: "Upload successful!",
+        description: `"${data.title}" has been uploaded to ${data.category}`,
       });
       // Invalidate and refetch policies
       queryClient.invalidateQueries({ queryKey: ["/api/policies"] });
@@ -68,7 +87,7 @@ export default function DocumentUpload({ onClose, onUpload, initialFile }: Docum
     },
     onError: (error) => {
       toast({
-        title: "Error",
+        title: "Upload failed",
         description: error.message,
         variant: "destructive",
       });
@@ -130,6 +149,12 @@ export default function DocumentUpload({ onClose, onUpload, initialFile }: Docum
       });
       return;
     }
+
+    // Show file selected notification
+    toast({
+      title: "File selected",
+      description: `Selected "${selectedFile.name}" (${(selectedFile.size / 1024 / 1024).toFixed(1)}MB)`,
+    });
 
     setFiles([selectedFile]);
     if (!title) {
@@ -303,6 +328,10 @@ export default function DocumentUpload({ onClose, onUpload, initialFile }: Docum
               <div className="space-y-2">
                 <Label>Upload Progress</Label>
                 <Progress value={75} className="w-full" />
+                <div className="flex items-center space-x-2 text-sm text-muted-foreground">
+                  <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-primary" />
+                  <span>Processing and uploading file...</span>
+                </div>
               </div>
             )}
 
