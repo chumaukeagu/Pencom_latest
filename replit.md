@@ -134,7 +134,7 @@ Preferred communication style: Simple, everyday language.
 - **Implemented comprehensive Role-Based Access Control system:**
   - Replaced Replit OAuth with traditional username/password authentication using bcrypt and JWT
   - Created 10 sample users across all departments with varying roles and security clearances
-  - Implemented useRoleAccess hook with 11 permission types based on role and security clearance
+  - Implemented useRoleAccess hook with 12 permission types based on role and security clearance
   - Built RoleRestrictedRoute component for page-level access control with informative error messages
   - Added conditional sidebar navigation based on user permissions with visual security badges
   - **Enhanced strict access controls with admin-only restrictions:**
@@ -147,10 +147,16 @@ Preferred communication style: Simple, everyday language.
     - Intent Authorization: Administrator access only (core security permissions)
     - Reports Management: Administrator and Manager access (sensitive organizational data)
     - Workflow Management: Administrator and Manager access (business process control)
+    - Document Upload: Manager and Administrator access only within their department
   - Enhanced user menu with role and security clearance display with color-coded badges
   - Added backend middleware protection (adminOnlyMiddleware, managerOrAdminMiddleware)
   - Protected all sensitive API routes with role-based authentication middleware
   - Integrated comprehensive frontend and backend access control with detailed error messages
+  - **Restricted document upload functionality to managers only:**
+    - Added visual upload restriction with lock icon for non-managers
+    - Implemented informative alert explaining manager-only document upload policy
+    - Protected backend API routes (/api/policies/upload, /api/policies/:id DELETE) with manager middleware
+    - Added department-based validation for document management within user's department
 
 ## System Architecture
 

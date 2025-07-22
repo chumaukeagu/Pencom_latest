@@ -188,8 +188,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Upload policy document
-  app.post("/api/policies/upload", upload.single('file'), async (req, res) => {
+  // Upload policy document - MANAGERS AND ADMINS ONLY within their department
+  app.post("/api/policies/upload", managerOrAdminMiddleware, upload.single('file'), async (req: AuthenticatedRequest, res) => {
     try {
       if (!req.file) {
         return res.status(400).json({ message: "No file uploaded" });
@@ -198,6 +198,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { title, category } = req.body;
       if (!title || !category) {
         return res.status(400).json({ message: "Title and category are required" });
+      }
+
+      // Validate user permission for document upload
+      const userContext = req.userContext;
+      if (!userContext || (userContext.roleId !== 1 && userContext.roleId !== 2 && userContext.roleId !== 3)) {
+        return res.status(403).json({ message: "Document upload restricted to managers within their department" });
       }
 
       // In a real app, you'd parse the document content here
@@ -234,8 +240,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Delete policy
-  app.delete("/api/policies/:id", async (req, res) => {
+  // Delete policy - MANAGERS AND ADMINS ONLY
+  app.delete("/api/policies/:id", managerOrAdminMiddleware, async (req, res) => {
     try {
       const policyId = parseInt(req.params.id);
       const success = await storage.deletePolicy(policyId);

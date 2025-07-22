@@ -11,6 +11,7 @@ export interface RolePermissions {
   canManageUsers: boolean;
   canViewAllConversations: boolean;
   canDeleteDocuments: boolean;
+  canUploadDocuments: boolean;
   canAccessExternalSources: boolean;
 }
 
@@ -29,6 +30,7 @@ export function useRoleAccess(): RolePermissions & { userRole: string; securityC
       canManageUsers: false,
       canViewAllConversations: false,
       canDeleteDocuments: false,
+      canUploadDocuments: false,
       canAccessExternalSources: false,
       userRole: "guest",
       securityClearance: "basic"
@@ -82,6 +84,9 @@ export function useRoleAccess(): RolePermissions & { userRole: string; securityC
     
     // Delete Documents - Admin and Managers only
     canDeleteDocuments: isAdmin || isManager,
+    
+    // Upload Documents - Admin and Managers only (within their department)
+    canUploadDocuments: isAdmin || isManager,
     
     // External Sources - ADMIN ONLY (External access is high risk)
     canAccessExternalSources: isAdmin,

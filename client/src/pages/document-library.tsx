@@ -4,13 +4,15 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { FileText, Upload, Download, Calendar, Search, Filter } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { FileText, Upload, Download, Calendar, Search, Filter, Lock } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import DocumentUpload from "@/components/document-upload";
 import { Link } from "wouter";
 import logoPath from "@assets/PenComlogo_1752146298998.png";
 import Footer from "@/components/footer";
+import { useRoleAccess } from "@/hooks/use-role-access";
 
 interface Policy {
   id: number;
@@ -26,6 +28,7 @@ export default function DocumentLibrary() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [showUpload, setShowUpload] = useState(false);
+  const { canUploadDocuments, userRole } = useRoleAccess();
 
   const { data: policies = [], isLoading, refetch } = useQuery<Policy[]>({
     queryKey: ["/api/policies"],
@@ -60,10 +63,17 @@ export default function DocumentLibrary() {
             <h1 className="text-3xl font-bold">Document Library</h1>
           </div>
           <div className="flex items-center space-x-4">
-            <Button onClick={() => setShowUpload(true)}>
-              <Upload className="h-4 w-4 mr-2" />
-              Upload Document
-            </Button>
+            {canUploadDocuments ? (
+              <Button onClick={() => setShowUpload(true)}>
+                <Upload className="h-4 w-4 mr-2" />
+                Upload Document
+              </Button>
+            ) : (
+              <Button disabled variant="outline" className="opacity-50">
+                <Lock className="h-4 w-4 mr-2" />
+                Upload Restricted
+              </Button>
+            )}
             <Link href="/" className="flex items-center space-x-3 hover:opacity-80 transition-opacity">
               <img 
                 src={logoPath} 
@@ -77,6 +87,17 @@ export default function DocumentLibrary() {
             </Link>
           </div>
         </div>
+
+        {/* Manager Restriction Notice */}
+        {!canUploadDocuments && (
+          <Alert>
+            <Lock className="h-4 w-4" />
+            <AlertDescription>
+              Document uploads are restricted to managers within their department. 
+              Your current role: <strong>{userRole}</strong>. Contact your manager for document upload assistance.
+            </AlertDescription>
+          </Alert>
+        )}
 
       {/* Search and Filter */}
       <Card>
