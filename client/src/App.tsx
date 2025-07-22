@@ -17,6 +17,7 @@ import IntegrationManagement from "@/pages/integration-management";
 import ReportsManagement from "@/pages/reports-management";
 import DataIntegrationManagement from "@/pages/data-integration-management";
 import DocumentSummarization from "@/pages/document-summarization";
+import IntentAuthorization from "@/pages/intent-authorization";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -37,6 +38,7 @@ function Router() {
       <Route path="/reports-management" component={ReportsManagement} />
       <Route path="/data-integration-management" component={DataIntegrationManagement} />
       <Route path="/document-summarization" component={DocumentSummarization} />
+      <Route path="/intent-authorization" component={IntentAuthorization} />
       <Route component={NotFound} />
     </Switch>
   );
