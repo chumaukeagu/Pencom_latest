@@ -23,6 +23,9 @@ import NotFound from "@/pages/not-found";
 import { AuthProvider } from "@/hooks/use-auth";
 import ProtectedRoute from "@/components/protected-route";
 import RoleRestrictedRoute from "@/components/role-restricted-route";
+import GlobalDragOverlay from "@/components/global-drag-overlay";
+import DocumentUpload from "@/components/document-upload";
+import { useState } from "react";
 
 function Router() {
   return (
@@ -145,12 +148,39 @@ function Router() {
 }
 
 function App() {
+  const [showGlobalUpload, setShowGlobalUpload] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+
+  const handleGlobalFileSelect = (file: File) => {
+    setSelectedFile(file);
+    setShowGlobalUpload(true);
+  };
+
+  const handleGlobalUploadComplete = () => {
+    setShowGlobalUpload(false);
+    setSelectedFile(null);
+    // Optionally refresh data or show success message
+  };
+
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <TooltipProvider>
           <Toaster />
           <Router />
+          <GlobalDragOverlay onFileSelect={handleGlobalFileSelect} />
+          
+          {/* Global Upload Modal */}
+          {showGlobalUpload && selectedFile && (
+            <DocumentUpload
+              onClose={() => {
+                setShowGlobalUpload(false);
+                setSelectedFile(null);
+              }}
+              onUpload={handleGlobalUploadComplete}
+              initialFile={selectedFile}
+            />
+          )}
         </TooltipProvider>
       </AuthProvider>
     </QueryClientProvider>

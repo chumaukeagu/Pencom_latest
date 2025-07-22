@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,14 +20,20 @@ import { queryClient } from "@/lib/queryClient";
 interface DocumentUploadProps {
   onClose: () => void;
   onUpload: () => void;
+  initialFile?: File;
 }
 
-export default function DocumentUpload({ onClose, onUpload }: DocumentUploadProps) {
-  const [title, setTitle] = useState("");
+export default function DocumentUpload({ onClose, onUpload, initialFile }: DocumentUploadProps) {
+  const [title, setTitle] = useState(initialFile ? initialFile.name.replace(/\.[^/.]+$/, "") : "");
   const [category, setCategory] = useState("");
-  const [file, setFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>(initialFile ? [initialFile] : []);
   const [dragActive, setDragActive] = useState(false);
+  const [dragCounter, setDragCounter] = useState(0);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+
+  // For backward compatibility, keep file as the first file in the array
+  const file = files[0] || null;
 
   const uploadMutation = useMutation({
     mutationFn: async () => {
@@ -72,10 +78,17 @@ export default function DocumentUpload({ onClose, onUpload }: DocumentUploadProp
   const handleDrag = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (e.type === "dragenter" || e.type === "dragover") {
+    
+    if (e.type === "dragenter") {
+      setDragCounter(prev => prev + 1);
       setDragActive(true);
     } else if (e.type === "dragleave") {
-      setDragActive(false);
+      setDragCounter(prev => prev - 1);
+      if (dragCounter <= 1) {
+        setDragActive(false);
+      }
+    } else if (e.type === "dragover") {
+      setDragActive(true);
     }
   };
 
@@ -83,10 +96,12 @@ export default function DocumentUpload({ onClose, onUpload }: DocumentUploadProp
     e.preventDefault();
     e.stopPropagation();
     setDragActive(false);
+    setDragCounter(0);
     
-    const droppedFile = e.dataTransfer.files[0];
-    if (droppedFile) {
-      handleFileSelection(droppedFile);
+    const droppedFiles = Array.from(e.dataTransfer.files);
+    if (droppedFiles.length > 0) {
+      // For now, still handle single file upload
+      handleFileSelection(droppedFiles[0]);
     }
   };
 
@@ -116,7 +131,7 @@ export default function DocumentUpload({ onClose, onUpload }: DocumentUploadProp
       return;
     }
 
-    setFile(selectedFile);
+    setFiles([selectedFile]);
     if (!title) {
       setTitle(selectedFile.name.replace(/\.[^/.]+$/, ""));
     }
@@ -152,7 +167,7 @@ export default function DocumentUpload({ onClose, onUpload }: DocumentUploadProp
 
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-      <Card className="w-full max-w-md">
+      <Card className="w-full max-w-2xl">
         <CardHeader>
           <div className="flex items-center justify-between">
             <CardTitle className="text-lg">Upload Policy Document</CardTitle>
@@ -168,62 +183,88 @@ export default function DocumentUpload({ onClose, onUpload }: DocumentUploadProp
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
-            {/* File Upload Area */}
+            {/* Enhanced File Upload Area */}
             <div
-              className={`border-2 border-dashed rounded-lg p-6 text-center transition-colors ${
+              className={`relative border-2 border-dashed rounded-lg p-8 text-center transition-all duration-300 ease-in-out ${
                 dragActive 
-                  ? 'border-primary bg-primary/10' 
-                  : 'border-muted-foreground/25 hover:border-muted-foreground/50'
+                  ? 'border-primary bg-primary/10 scale-105 shadow-lg' 
+                  : 'border-muted-foreground/25 hover:border-muted-foreground/50 hover:bg-muted/20'
               }`}
               onDragEnter={handleDrag}
               onDragLeave={handleDrag}
               onDragOver={handleDrag}
               onDrop={handleDrop}
             >
+              {dragActive && (
+                <div className="absolute inset-0 bg-primary/5 rounded-lg flex items-center justify-center">
+                  <div className="animate-pulse">
+                    <CloudUpload className="h-16 w-16 text-primary" />
+                  </div>
+                </div>
+              )}
               {file ? (
-                <div className="space-y-2">
-                  <CheckCircle className="h-12 w-12 text-green-500 mx-auto" />
-                  <div>
+                <div className="space-y-3 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                  <div className="flex items-center justify-center space-x-2">
+                    <CheckCircle className="h-12 w-12 text-green-500" />
+                    <FileText className="h-8 w-8 text-muted-foreground" />
+                  </div>
+                  <div className="bg-muted/50 rounded-lg p-3">
                     <p className="font-medium text-foreground">{file.name}</p>
                     <p className="text-sm text-muted-foreground">
-                      {(file.size / 1024 / 1024).toFixed(2)} MB
+                      {(file.size / 1024 / 1024).toFixed(2)} MB • {file.type || 'Unknown type'}
                     </p>
                   </div>
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => setFile(null)}
+                    onClick={() => setFiles([])}
+                    className="hover:bg-destructive hover:text-destructive-foreground"
                   >
+                    <X className="h-4 w-4 mr-2" />
                     Remove
                   </Button>
                 </div>
               ) : (
-                <div className="space-y-2">
-                  <CloudUpload className="h-12 w-12 text-muted-foreground mx-auto" />
-                  <div>
-                    <p className="text-muted-foreground mb-2">
-                      Drag and drop your file here, or
-                    </p>
+                <div className="space-y-4">
+                  <div className="animate-bounce">
+                    <CloudUpload className="h-16 w-16 text-muted-foreground mx-auto" />
+                  </div>
+                  <div className="space-y-3">
+                    <div>
+                      <p className="text-lg font-medium text-foreground mb-1">
+                        Drop your document here
+                      </p>
+                      <p className="text-muted-foreground">
+                        or click to browse your files
+                      </p>
+                    </div>
                     <Button
                       type="button"
                       variant="outline"
-                      onClick={() => document.getElementById('file-input')?.click()}
+                      size="lg"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="hover:bg-primary hover:text-primary-foreground transition-colors"
                     >
-                      <Upload className="h-4 w-4 mr-2" />
+                      <Upload className="h-5 w-5 mr-2" />
                       Browse Files
                     </Button>
                     <input
-                      id="file-input"
+                      ref={fileInputRef}
                       type="file"
                       onChange={handleFileInput}
                       accept=".pdf,.doc,.docx,.txt"
                       className="hidden"
                     />
                   </div>
-                  <p className="text-xs text-muted-foreground">
-                    Supported formats: PDF, DOC, DOCX, TXT (Max 10MB)
-                  </p>
+                  <div className="pt-2 border-t border-muted">
+                    <p className="text-xs text-muted-foreground">
+                      <strong>Supported formats:</strong> PDF, DOC, DOCX, TXT
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      <strong>Maximum size:</strong> 10MB
+                    </p>
+                  </div>
                 </div>
               )}
             </div>

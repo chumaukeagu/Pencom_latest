@@ -9,6 +9,7 @@ import { FileText, Upload, Download, Calendar, Search, Filter, Lock } from "luci
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import DocumentUpload from "@/components/document-upload";
+import DragDropZone from "@/components/drag-drop-zone";
 import { Link } from "wouter";
 import logoPath from "@assets/PenComlogo_1752146298998.png";
 import Footer from "@/components/footer";
@@ -28,6 +29,7 @@ export default function DocumentLibrary() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [showUpload, setShowUpload] = useState(false);
+  const [showQuickUpload, setShowQuickUpload] = useState(false);
   const { canUploadDocuments, userRole } = useRoleAccess();
 
   const { data: policies = [], isLoading, refetch } = useQuery<Policy[]>({
@@ -44,7 +46,13 @@ export default function DocumentLibrary() {
 
   const handleUploadComplete = () => {
     setShowUpload(false);
+    setShowQuickUpload(false);
     refetch();
+  };
+
+  const handleQuickFileSelect = (file: File) => {
+    // Store the selected file and show upload modal
+    setShowUpload(true);
   };
 
   const formatFileSize = (content: string) => {
@@ -145,6 +153,15 @@ export default function DocumentLibrary() {
         </CardContent>
       </Card>
 
+      {/* Quick Upload Zone - Only for managers */}
+      {canUploadDocuments && (
+        <DragDropZone
+          onFileSelect={handleQuickFileSelect}
+          compact={true}
+          className="mb-4"
+        />
+      )}
+
       {/* Document Statistics */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <Card>
@@ -215,9 +232,28 @@ export default function DocumentLibrary() {
                 ))}
               </div>
             ) : filteredPolicies.length === 0 ? (
-              <div className="text-center py-8 text-muted-foreground">
-                <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                <p>No documents found.</p>
+              <div className="text-center py-8">
+                {policies.length === 0 && canUploadDocuments ? (
+                  <DragDropZone
+                    onFileSelect={handleQuickFileSelect}
+                    className="mx-auto max-w-md"
+                  >
+                    <div className="space-y-4">
+                      <FileText className="h-16 w-16 text-muted-foreground mx-auto opacity-50" />
+                      <div>
+                        <h3 className="text-lg font-medium text-foreground">No documents yet</h3>
+                        <p className="text-muted-foreground">
+                          Upload your first document to get started
+                        </p>
+                      </div>
+                    </div>
+                  </DragDropZone>
+                ) : (
+                  <div className="text-muted-foreground">
+                    <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                    <p>No documents found matching your search.</p>
+                  </div>
+                )}
               </div>
             ) : (
               <div className="space-y-2">
