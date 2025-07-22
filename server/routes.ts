@@ -30,7 +30,7 @@ import { reportsRouter } from "./routes/reports";
 import { dataIntegrationRouter } from "./routes/data-integration";
 import { documentSummarizationRouter } from "./routes/document-summarization";
 import intentAuthorizationRoutes from "./routes/intent-authorization";
-import { adminOnlyMiddleware, managerOrAdminMiddleware } from "./middleware/admin-only";
+import { adminOnlyMiddleware, managerOrAdminMiddleware, AuthenticatedRequest } from "./middleware/admin-only";
 
 const upload = multer({ 
   storage: multer.memoryStorage(),
@@ -89,7 +89,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // For now, operate in guest mode without user context
       let userContext = null;
       try {
-        userContext = req.userContext || await getUserContext("guest");
+        userContext = req.user || null;
       } catch (error) {
         // No user context available - operate in guest mode
         userContext = null;
@@ -201,8 +201,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Validate user permission for document upload
-      const userContext = req.userContext;
-      if (!userContext || (userContext.roleId !== 1 && userContext.roleId !== 2 && userContext.roleId !== 3)) {
+      const user = req.user;
+      if (!user || (user.roleId !== 1 && user.roleId !== 2 && user.roleId !== 3)) {
         return res.status(403).json({ message: "Document upload restricted to managers within their department" });
       }
 
@@ -381,7 +381,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       let userContext;
       try {
-        userContext = req.userContext || await getUserContext("guest");
+        userContext = req.user || null;
       } catch (error) {
         userContext = {
           userId: "guest",
@@ -394,7 +394,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       let response;
       if (includeDatabase) {
-        response = await DatabaseIntegrationService.processQuery(query, userContext);
+        response = await DatabaseIntegrationService.executeQuery(query, userContext);
       } else {
         response = await EnterpriseAIService.interpretQuery(query, userContext, intent);
       }

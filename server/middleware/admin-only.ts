@@ -7,6 +7,7 @@ export interface AuthenticatedRequest extends Request {
     roleId: number;
     securityClearance: string;
   };
+  userContext?: any;
 }
 
 export const adminOnlyMiddleware = (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
