@@ -44,12 +44,12 @@ export default function PolicySidebar({ onMobileClose }: PolicySidebarProps) {
   const displayedPolicies = searchQuery ? searchResults : recentPolicies;
 
   const popularTopics = [
-    { name: "Benefits", color: "bg-blue-100 text-blue-800" },
-    { name: "Leave", color: "bg-green-100 text-green-800" },
-    { name: "Training", color: "bg-purple-100 text-purple-800" },
-    { name: "Remote Work", color: "bg-orange-100 text-orange-800" },
-    { name: "Code of Conduct", color: "bg-red-100 text-red-800" },
-    { name: "Payroll", color: "bg-gray-100 text-gray-800" },
+    { name: "Employee Support", color: "bg-blue-100 text-blue-800" },
+    { name: "Time Management", color: "bg-green-100 text-green-800" },
+    { name: "Professional Development", color: "bg-purple-100 text-purple-800" },
+    { name: "Work Arrangements", color: "bg-orange-100 text-orange-800" },
+    { name: "Ethics & Compliance", color: "bg-red-100 text-red-800" },
+    { name: "Financial Procedures", color: "bg-gray-100 text-gray-800" },
   ];
 
   return (
@@ -156,13 +156,13 @@ export default function PolicySidebar({ onMobileClose }: PolicySidebarProps) {
             <div className="flex items-center space-x-2">
               <AlertTriangle className="h-4 w-4 text-amber-600" />
               <CardTitle className="text-sm text-amber-800">
-                Need Human Help?
+                Need Additional Support?
               </CardTitle>
             </div>
           </CardHeader>
           <CardContent className="pt-0">
             <p className="text-xs text-amber-700 mb-3">
-              For complex issues or urgent matters, contact our HR team directly.
+              For complex issues or urgent matters, contact your department support team directly.
             </p>
             <div className="space-y-2">
               <Button 
@@ -170,7 +170,7 @@ export default function PolicySidebar({ onMobileClose }: PolicySidebarProps) {
                 className="w-full bg-amber-600 hover:bg-amber-700 text-white"
               >
                 <ExternalLink className="h-3 w-3 mr-2" />
-                Contact HR Team
+                Contact Support Team
               </Button>
               <div className="flex items-center justify-center space-x-4 text-xs text-amber-700">
                 <div className="flex items-center">
@@ -179,7 +179,7 @@ export default function PolicySidebar({ onMobileClose }: PolicySidebarProps) {
                 </div>
                 <div className="flex items-center">
                   <Mail className="h-3 w-3 mr-1" />
-                  hr@company.com
+                  support@pencom.gov.ng
                 </div>
               </div>
             </div>

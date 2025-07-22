@@ -162,6 +162,13 @@ Preferred communication style: Simple, everyday language.
       - Added categories: Finance & Accounting, Information Technology, Operations & Procedures, Legal & Compliance, Governance & Risk, Regulatory Affairs, Pension Administration, Audit & Quality, Strategic Planning
       - Updated sample policies to reflect diverse departmental functions and enterprise scope
       - Enhanced policy content to cover financial, IT security, risk management, and operational procedures
+    - **Replaced HR-related language with generalized multi-departmental terminology:**
+      - Updated sidebar quick actions: "Leave Request" → "Schedule Request", "Benefits" → "Employee Support", "Contact HR" → "Department Support"
+      - Generalized popular topics: "Benefits" → "Employee Support", "Leave" → "Time Management", "Payroll" → "Financial Procedures"
+      - Updated contact information: "HR team" → "department support team"
+      - Modified welcome message: "HR Assistant" → "Enterprise Assistant"
+      - Generalized suggested questions to be department-agnostic while maintaining practical relevance
+      - Updated user interface labels: "Employee" → "User" for broader applicability
 
 ## System Architecture
 

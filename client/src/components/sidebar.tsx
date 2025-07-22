@@ -240,8 +240,8 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
                   placeholder="Examples:
 • Show me security incidents from last week
 • Which policies are accessed most frequently?
-• Find conversations about employee benefits
-• What are the trending topics in HR discussions?"
+• Find conversations about employee support services
+• What are the trending topics in departmental discussions?"
                   rows={6}
                   className="mt-2"
                 />
@@ -522,19 +522,19 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
           <div className="grid grid-cols-2 gap-2">
             <Button variant="outline" size="sm" className="h-auto p-3 flex-col">
               <Calendar className="h-4 w-4 mb-1" />
-              <span className="text-xs">Leave Request</span>
+              <span className="text-xs">Schedule Request</span>
             </Button>
             <Button variant="outline" size="sm" className="h-auto p-3 flex-col">
               <Heart className="h-4 w-4 mb-1" />
-              <span className="text-xs">Benefits</span>
+              <span className="text-xs">Employee Support</span>
             </Button>
             <Button variant="outline" size="sm" className="h-auto p-3 flex-col">
               <GraduationCap className="h-4 w-4 mb-1" />
-              <span className="text-xs">Training</span>
+              <span className="text-xs">Development</span>
             </Button>
             <Button variant="outline" size="sm" className="h-auto p-3 flex-col">
               <Phone className="h-4 w-4 mb-1" />
-              <span className="text-xs">Contact HR</span>
+              <span className="text-xs">Department Support</span>
             </Button>
           </div>
         </div>

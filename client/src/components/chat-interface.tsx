@@ -111,22 +111,22 @@ export default function ChatInterface({ conversationId, onMobileTogglePolicy }: 
   };
 
   const suggestedQuestions = [
-    "What's the IT security policy for remote work?",
-    "How do I request budget approval for my department?",
+    "What's the security policy for remote work arrangements?",
+    "How do I request budget approval for departmental projects?",
     "What are the compliance requirements for pension fund administration?",
     "How to report a data breach or security incident?",
     "What's the process for employee onboarding across departments?",
-    "How do I access financial reporting tools?",
+    "How do I access department-specific reporting tools?",
     "What are the legal requirements for document retention?",
     "How to escalate operational issues to management?",
-    "What's our pension contribution policy?",
-    "How does the performance review process work?",
-    "What training opportunities are available?",
-    "How do I submit expense claims?",
-    "What are the promotion criteria?",
-    "How to request salary certificate?",
-    "What's the remote work policy?",
-    "What are the maternity/paternity leave benefits?"
+    "What's our organizational pension contribution policy?",
+    "How does the performance evaluation process work?",
+    "What professional development opportunities are available?",
+    "How do I submit departmental expense claims?",
+    "What are the advancement criteria across departments?",
+    "How to request official documentation?",
+    "What's the flexible work arrangement policy?",
+    "What employee support benefits are available?"
   ];
 
   const handleSuggestedQuestion = (question: string) => {
@@ -165,7 +165,7 @@ export default function ChatInterface({ conversationId, onMobileTogglePolicy }: 
             </div>
             <div className="flex items-center space-x-2 bg-muted px-3 py-2 rounded-lg">
               <User className="h-4 w-4 text-muted-foreground" />
-              <span className="text-sm font-medium">Employee</span>
+              <span className="text-sm font-medium">User</span>
             </div>
           </div>
         </div>
@@ -184,17 +184,17 @@ export default function ChatInterface({ conversationId, onMobileTogglePolicy }: 
                 <Card className="p-4 bg-blue-50 border-blue-200">
                   <p className="text-foreground mb-2">👋 Hello! I'm your PenCom Enterprise Assistant. I can help you with:</p>
                   <ul className="text-sm text-muted-foreground space-y-1 mb-3">
-                    <li>• <strong>HR:</strong> Employee policies, benefits, and compensation</li>
+                    <li>• <strong>Human Resources:</strong> Employee support, development, and workplace policies</li>
                     <li>• <strong>Finance:</strong> Budget planning, financial procedures, and reporting</li>
-                    <li>• <strong>IT:</strong> System procedures, security policies, and technical support</li>
+                    <li>• <strong>Information Technology:</strong> System procedures, security policies, and technical support</li>
                     <li>• <strong>Operations:</strong> Process optimization and operational guidelines</li>
-                    <li>• <strong>Legal:</strong> Compliance requirements and regulatory matters</li>
-                    <li>• <strong>Cross-Department:</strong> Pension administration and regulatory compliance</li>
+                    <li>• <strong>Legal & Compliance:</strong> Regulatory requirements and governance matters</li>
+                    <li>• <strong>Enterprise-Wide:</strong> Pension administration and organizational policies</li>
                   </ul>
                   <p className="text-sm text-foreground font-medium">Which department can I assist you with today?</p>
                 </Card>
                 <div className="flex items-center space-x-2 mt-2">
-                  <span className="text-xs text-muted-foreground">HR Assistant</span>
+                  <span className="text-xs text-muted-foreground">Enterprise Assistant</span>
                   <span className="text-xs text-muted-foreground">•</span>
                   <span className="text-xs text-muted-foreground">Now</span>
                 </div>
