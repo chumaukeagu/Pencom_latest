@@ -38,11 +38,21 @@ export default function SimpleSidebar({ currentConversationId, onMobileClose }: 
     { name: 'FAQ', href: '/faq', icon: HelpCircle },
   ];
 
+  // Show more admin features for admin users
   const adminNavigation = [
-    { name: 'Admin Dashboard', href: '/admin-dashboard', icon: Settings },
-    { name: 'AI Redaction', href: '/redaction-management', icon: Shield },
-    { name: 'Reports', href: '/reports-management', icon: FileBarChart },
-  ].filter(() => permissions.canManageReports);
+    ...(permissions.canAccessAdmin ? [
+      { name: 'Admin Dashboard', href: '/admin-dashboard', icon: Settings },
+      { name: 'Security Settings', href: '/security-settings', icon: Shield },
+      { name: 'AI Redaction', href: '/redaction-management', icon: Shield },
+      { name: 'Intent Authorization', href: '/intent-authorization', icon: Shield },
+      { name: 'External Sources', href: '/external-sources', icon: Settings },
+      { name: 'Database Sources', href: '/database-sources', icon: Settings },
+      { name: 'Integration Management', href: '/integration-management', icon: Settings },
+      { name: 'Data Integration', href: '/data-integration-management', icon: Settings },
+      { name: 'Workflow Management', href: '/workflow-management', icon: Settings },
+    ] : []),
+    ...(permissions.canAccessReports ? [{ name: 'Reports', href: '/reports-management', icon: FileBarChart }] : []),
+  ];
 
   const recentConversations = conversations.slice(0, 5);
 
@@ -59,6 +69,13 @@ export default function SimpleSidebar({ currentConversationId, onMobileClose }: 
           <h1 className="text-lg font-medium text-gray-900">PenCom Assistant</h1>
         </div>
         <UserMenu />
+        
+        {/* Debug: Show current permissions */}
+        {permissions.canAccessAdmin && (
+          <div className="mt-3 text-xs text-green-600 bg-green-50 px-2 py-1 rounded">
+            Admin Access Active
+          </div>
+        )}
       </div>
 
       {/* Navigation */}
