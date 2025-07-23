@@ -294,7 +294,7 @@ export default function RedactionManagement() {
   };
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="p-8 space-y-8 max-w-7xl mx-auto">
       <div className="flex items-center space-x-3">
         <div className="glass-morphism rounded-xl p-3">
           <Shield className="h-6 w-6 text-red-600" />
