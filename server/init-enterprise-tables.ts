@@ -142,7 +142,6 @@ async function insertSampleEnterpriseData() {
         {
           eventType: 'login_attempt',
           severity: 'low',
-          source: 'web_app',
           details: JSON.stringify({
             ip: '192.168.1.100',
             userAgent: 'Mozilla/5.0...',
@@ -154,12 +153,12 @@ async function insertSampleEnterpriseData() {
         {
           eventType: 'failed_login',
           severity: 'medium',
-          source: 'api',
           details: JSON.stringify({
             ip: '10.0.0.50',
             attempts: 3,
             blocked: true
           }),
+          userId: 'user_456',
           resolved: false
         }
       ]);
