@@ -11,6 +11,12 @@ Preferred communication style: Simple, everyday language.
 ## Recent Changes
 
 **July 23, 2025:**
+- **Enhanced security by updating all user passwords to @Sn123456. and removing demo credentials from login page:**
+  - Updated all 10 user accounts with new secure password @Sn123456.
+  - Removed demo credentials display from login page for improved security
+  - Password update applied to all roles: admin, managers, analysts, and support staff across all departments
+  - Login functionality verified working correctly with new password requirements
+  - System maintains all role-based access controls and security clearance levels with new authentication
 - **Successfully implemented Azure OpenAI integration:**
   - Configured enterprise AI service to use Azure OpenAI with provided credentials
   - Resolved permission validation errors in enterprise AI service that were blocking basic chat queries
