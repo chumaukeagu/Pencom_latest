@@ -3,52 +3,48 @@
 @tailwind utilities;
 
 :root {
-  --background: linear-gradient(135deg, hsl(0, 0%, 99%) 0%, hsl(220, 15%, 97%) 100%);
-  --surface: rgba(255, 255, 255, 0.7);
-  --surface-solid: hsl(0, 0%, 99%);
-  --foreground: hsl(220, 20%, 15%);
-  --muted: hsl(220, 15%, 95%);
-  --muted-foreground: hsl(220, 12%, 55%);
-  --popover: rgba(255, 255, 255, 0.95);
-  --popover-foreground: hsl(220, 20%, 15%);
-  --card: rgba(255, 255, 255, 0.8);
-  --card-foreground: hsl(220, 20%, 15%);
-  --border: hsl(220, 15%, 88%);
-  --input: hsl(220, 15%, 92%);
-  --primary: linear-gradient(135deg, hsl(220, 100%, 58%) 0%, hsl(240, 100%, 62%) 100%);
+  --background: hsl(0, 0%, 100%);
+  --foreground: hsl(0, 0%, 10%);
+  --muted: hsl(0, 0%, 96%);
+  --muted-foreground: hsl(0, 0%, 45%);
+  --popover: hsl(0, 0%, 100%);
+  --popover-foreground: hsl(0, 0%, 10%);
+  --card: hsl(0, 0%, 100%);
+  --card-foreground: hsl(0, 0%, 10%);
+  --border: hsl(0, 0%, 90%);
+  --input: hsl(0, 0%, 96%);
+  --primary: hsl(0, 0%, 10%);
   --primary-foreground: hsl(0, 0%, 100%);
-  --secondary: hsl(220, 15%, 94%);
-  --secondary-foreground: hsl(220, 20%, 25%);
-  --accent: linear-gradient(135deg, hsl(280, 80%, 65%) 0%, hsl(320, 70%, 68%) 100%);
-  --accent-foreground: hsl(0, 0%, 100%);
+  --secondary: hsl(0, 0%, 96%);
+  --secondary-foreground: hsl(0, 0%, 10%);
+  --accent: hsl(0, 0%, 96%);
+  --accent-foreground: hsl(0, 0%, 10%);
   --destructive: hsl(0, 84%, 60%);
   --destructive-foreground: hsl(0, 0%, 100%);
-  --ring: hsl(220, 100%, 58%);
-  --radius: 0.75rem;
-  --shadow-glass: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
-  --blur-glass: blur(8px);
+  --ring: hsl(0, 0%, 20%);
+  --radius: 0.5rem;
 }
 
 .dark {
-  --background: hsl(224, 71%, 4%);
-  --foreground: hsl(210, 40%, 98%);
-  --muted: hsl(223, 47%, 11%);
-  --muted-foreground: hsl(215, 20%, 65%);
-  --popover: hsl(224, 71%, 4%);
-  --popover-foreground: hsl(210, 40%, 98%);
-  --card: hsl(224, 71%, 4%);
-  --card-foreground: hsl(210, 40%, 98%);
-  --border: hsl(215, 27%, 17%);
-  --input: hsl(215, 27%, 17%);
-  --primary: hsl(207, 90%, 54%);
-  --primary-foreground: hsl(210, 40%, 98%);
-  --secondary: hsl(215, 27%, 17%);
-  --secondary-foreground: hsl(210, 40%, 98%);
-  --accent: hsl(215, 27%, 17%);
-  --accent-foreground: hsl(210, 40%, 98%);
+  --background: hsl(0, 0%, 10%);
+  --foreground: hsl(0, 0%, 100%);
+  --muted: hsl(0, 0%, 15%);
+  --muted-foreground: hsl(0, 0%, 65%);
+  --popover: hsl(0, 0%, 10%);
+  --popover-foreground: hsl(0, 0%, 100%);
+  --card: hsl(0, 0%, 10%);
+  --card-foreground: hsl(0, 0%, 100%);
+  --border: hsl(0, 0%, 20%);
+  --input: hsl(0, 0%, 15%);
+  --primary: hsl(0, 0%, 100%);
+  --primary-foreground: hsl(0, 0%, 10%);
+  --secondary: hsl(0, 0%, 15%);
+  --secondary-foreground: hsl(0, 0%, 100%);
+  --accent: hsl(0, 0%, 15%);
+  --accent-foreground: hsl(0, 0%, 100%);
   --destructive: hsl(0, 62%, 30%);
-  --destructive-foreground: hsl(210, 40%, 98%);
-  --ring: hsl(207, 90%, 54%);
+  --destructive-foreground: hsl(0, 0%, 100%);
+  --ring: hsl(0, 0%, 80%);
   --radius: 0.5rem;
 }
 
@@ -70,35 +66,17 @@
     overflow: hidden;
   }
   
-  .glass-morphism {
-    background: var(--surface);
-    backdrop-filter: var(--blur-glass);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    box-shadow: var(--shadow-glass);
-  }
-  
-  .gradient-primary {
-    background: var(--primary);
-  }
-  
-  .gradient-accent {
-    background: var(--accent);
-  }
-  
-  .bg-gradient-main {
-    background: var(--background);
-  }
-  
-  .hover-lift {
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-  
-  .hover-lift:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 12px 40px 0 rgba(31, 38, 135, 0.2);
-  }
-  
-  .smooth-border {
+  .simple-card {
+    background: var(--card);
+    border: 1px solid var(--border);
     border-radius: var(--radius);
+  }
+  
+  .simple-hover {
+    transition: background-color 0.2s ease;
+  }
+  
+  .simple-hover:hover {
+    background-color: var(--muted);
   }
 }
