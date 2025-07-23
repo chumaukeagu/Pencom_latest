@@ -109,19 +109,7 @@ export default function AuthPage() {
             </form>
           </Card>
           
-          {/* Demo credentials */}
-          <Card className="mt-4 bg-gray-50">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm text-gray-700">Demo Credentials</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2 text-xs text-gray-600">
-              <div><strong>Administrator:</strong> admin@pencom.gov.ng</div>
-              <div><strong>HR Manager:</strong> hr.manager@pencom.gov.ng</div>
-              <div><strong>Finance Manager:</strong> finance.manager@pencom.gov.ng</div>
-              <div><strong>IT Support:</strong> it.support@pencom.gov.ng</div>
-              <div className="pt-1 font-medium text-gray-700">Password: pencom123</div>
-            </CardContent>
-          </Card>
+
         </div>
       </div>
 

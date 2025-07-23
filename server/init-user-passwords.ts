@@ -7,25 +7,24 @@ export async function initializeUserPasswords() {
   try {
     console.log("Setting up user passwords...");
 
-    // Check if any users already have passwords
-    const usersWithoutPasswords = await db
+    // Force password reset for all users to use new password
+    const allUsers = await db
       .select()
-      .from(users)
-      .where(isNull(users.passwordHash));
+      .from(users);
 
-    if (usersWithoutPasswords.length === 0) {
-      console.log("All users already have passwords set");
+    if (allUsers.length === 0) {
+      console.log("No users found in database");
       return;
     }
 
-    console.log(`Setting passwords for ${usersWithoutPasswords.length} users`);
+    console.log(`Updating passwords for ${allUsers.length} users`);
 
     // Default password for all users (should be changed in production)
-    const defaultPassword = "pencom123";
+    const defaultPassword = "@Sn123456.";
     const hashedPassword = await hashPassword(defaultPassword);
 
-    // Update all users without passwords
-    for (const user of usersWithoutPasswords) {
+    // Update all users with new password
+    for (const user of allUsers) {
       try {
         await db
           .update(users)
@@ -40,12 +39,12 @@ export async function initializeUserPasswords() {
     }
 
     console.log("✓ Default passwords set for all users");
-    console.log("✓ Default password: 'pencom123' (change in production)");
+    console.log("✓ Default password: '@Sn123456.' (change in production)");
     
     // Display user credentials
     console.log("\n=== USER CREDENTIALS ===");
-    console.log("Email addresses with default password 'pencom123':");
-    for (const user of usersWithoutPasswords) {
+    console.log("Email addresses with updated password '@Sn123456.':");
+    for (const user of allUsers) {
       console.log(`- ${user.email} (${user.firstName} ${user.lastName})`);
     }
     console.log("========================\n");
