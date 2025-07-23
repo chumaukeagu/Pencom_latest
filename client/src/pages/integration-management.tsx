@@ -265,7 +265,7 @@ export default function IntegrationManagement() {
           <img 
             src={logoPath} 
             alt="PenCom" 
-            className="h-12 w-12 object-contain"
+            className="h-36 w-36 object-contain"
           />
           <div>
             <h1 className="text-3xl font-bold">Integration Management</h1>
