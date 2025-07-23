@@ -11,7 +11,7 @@ const redactionService = new RedactionAIService();
 /**
  * Process text for redaction
  */
-router.post('/process', async (req: AuthenticatedRequest, res) => {
+router.post('/process', adminOnlyMiddleware, async (req: AuthenticatedRequest, res) => {
   try {
     const { 
       text, 

@@ -113,27 +113,44 @@ export default function RedactionManagement() {
   });
 
   // Fetch statistics
-  const { data: statistics } = useQuery<RedactionStatistics>({
+  const { data: statistics, error: statsError } = useQuery<RedactionStatistics>({
     queryKey: ['/api/redaction/statistics'],
+    retry: 1,
+    staleTime: 30000,
   });
 
   // Fetch compliance report
-  const { data: complianceReport } = useQuery<ComplianceReport>({
+  const { data: complianceReport, error: complianceError } = useQuery<ComplianceReport>({
     queryKey: ['/api/redaction/compliance-report'],
+    retry: 1,
+    staleTime: 30000,
   });
 
   // Test redaction mutation
   const testRedactionMutation = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest('POST', '/api/redaction/process', {
-        text: testText,
-        previewMode,
-        config: {
-          confidenceThreshold: 0.5,
-          strictMode: false
+      try {
+        const response = await apiRequest('POST', '/api/redaction/process', {
+          text: testText,
+          previewMode,
+          config: {
+            confidenceThreshold: 0.5,
+            strictMode: false
+          }
+        });
+        
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(errorData.message || `Authentication failed. Please log in as an administrator to access redaction features.`);
         }
-      });
-      return response.json();
+        
+        return response.json();
+      } catch (error: any) {
+        if (error.message.includes('Authentication') || error.message.includes('Access denied')) {
+          throw new Error('Administrator access required for redaction testing. Please log in with admin credentials.');
+        }
+        throw error;
+      }
     },
     onSuccess: (data) => {
       if (previewMode) {
@@ -292,8 +309,20 @@ export default function RedactionManagement() {
         </div>
       </div>
 
+      {/* Error Messages */}
+      {(statsError || complianceError) && (
+        <Alert variant="destructive" className="mb-4">
+          <AlertTriangle className="h-4 w-4" />
+          <AlertDescription>
+            {statsError ? 'Failed to load statistics. Please ensure you have administrator access.' : 
+             complianceError ? 'Failed to load compliance data. Please ensure you have administrator access.' : 
+             'Error loading redaction data.'}
+          </AlertDescription>
+        </Alert>
+      )}
+
       {/* Statistics Cards */}
-      {statistics && (
+      {statistics && !statsError && (
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <Card className="glass-morphism border-white/20">
             <CardContent className="p-4">
@@ -366,6 +395,15 @@ export default function RedactionManagement() {
         </TabsList>
 
         <TabsContent value="test" className="space-y-6">
+          {/* Authentication Notice */}
+          <Alert className="bg-blue-50 border-blue-200">
+            <Shield className="h-4 w-4 text-blue-600" />
+            <AlertDescription className="text-blue-700">
+              <strong>Administrator Access Required:</strong> Redaction testing requires administrator privileges. 
+              Please log in with admin credentials to test the AI redaction features.
+            </AlertDescription>
+          </Alert>
+          
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Test Input */}
             <Card className="glass-morphism border-white/20">
@@ -684,7 +722,7 @@ export default function RedactionManagement() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              {complianceReport ? (
+              {complianceReport && !complianceError ? (
                 <div className="space-y-6">
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div className="text-center">
@@ -719,7 +757,10 @@ export default function RedactionManagement() {
               ) : (
                 <div className="text-center p-8 text-muted-foreground">
                   <BarChart3 className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                  <p>No compliance data available yet</p>
+                  <p>{complianceError ? 'Unable to load compliance data' : 'No compliance data available yet'}</p>
+                  {complianceError && (
+                    <p className="text-sm text-red-500 mt-2">Please check your administrator permissions</p>
+                  )}
                 </div>
               )}
             </CardContent>
