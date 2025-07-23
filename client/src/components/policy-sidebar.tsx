@@ -53,16 +53,18 @@ export default function PolicySidebar({ onMobileClose }: PolicySidebarProps) {
   ];
 
   return (
-    <div className="h-full flex flex-col">
-      {/* Header */}
-      <div className="p-4 border-b border-gray-200">
+    <div className="h-full flex flex-col overflow-hidden">
+      {/* Modern Header */}
+      <div className="p-6 border-b border-white/20">
         <div className="flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-foreground">Policy Search</h3>
+          <h3 className="text-lg font-semibold bg-gradient-to-r from-gray-800 to-gray-600 bg-clip-text text-transparent">
+            Policy Search
+          </h3>
           <Button
             variant="ghost"
             size="sm"
             onClick={onMobileClose}
-            className="lg:hidden"
+            className="lg:hidden hover-lift glass-morphism border-0"
           >
             <X className="h-4 w-4" />
           </Button>
@@ -73,74 +75,77 @@ export default function PolicySidebar({ onMobileClose }: PolicySidebarProps) {
             placeholder="Search policies..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10"
+            className="pl-10 glass-morphism border-white/20"
           />
         </div>
       </div>
 
-      {/* Upload Button */}
-      <div className="p-4 border-b border-gray-200">
+      {/* Modern Upload Button */}
+      <div className="p-4 border-b border-white/10">
         <Button
           onClick={() => setShowUploadModal(true)}
-          className="w-full"
-          variant="outline"
+          className="w-full gradient-primary text-white hover-lift border-0 font-medium"
         >
           <Upload className="h-4 w-4 mr-2" />
           Upload Policy
         </Button>
       </div>
 
-      {/* Recent/Search Results */}
-      <div className="flex-1 p-4 border-b border-gray-200">
-        <h4 className="text-sm font-medium text-foreground mb-3">
+      {/* Modern Recent/Search Results */}
+      <div className="flex-1 p-4 border-b border-white/10 overflow-hidden">
+        <h4 className="text-sm font-medium text-foreground mb-4">
           {searchQuery ? `Search Results (${searchResults.length})` : "Recent Policies"}
         </h4>
         
         <ScrollArea className="h-64">
-          <div className="space-y-2">
+          <div className="space-y-3">
             {displayedPolicies.length > 0 ? (
               displayedPolicies.map((policy) => (
-                <Card key={policy.id} className="p-3 hover:bg-muted/50 cursor-pointer transition-colors">
-                  <div className="space-y-2">
-                    <div className="flex items-start justify-between">
-                      <p className="text-sm font-medium text-foreground line-clamp-2">
-                        {policy.title}
-                      </p>
-                      <FileText className="h-4 w-4 text-muted-foreground flex-shrink-0 ml-2" />
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <Badge variant="outline" className="text-xs">
-                        {policy.category}
-                      </Badge>
-                      <div className="flex items-center text-xs text-muted-foreground">
-                        <Clock className="h-3 w-3 mr-1" />
-                        {new Date(policy.updatedAt).toLocaleDateString()}
+                <div key={policy.id} className="group">
+                  <Card className="p-4 glass-morphism border-white/20 hover-lift cursor-pointer transition-all duration-300 group-hover:shadow-lg">
+                    <div className="space-y-3">
+                      <div className="flex items-start justify-between">
+                        <p className="text-sm font-medium text-foreground line-clamp-2 group-hover:text-blue-700 transition-colors">
+                          {policy.title}
+                        </p>
+                        <FileText className="h-4 w-4 text-muted-foreground flex-shrink-0 ml-2 group-hover:text-blue-600 transition-colors" />
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <Badge variant="outline" className="text-xs glass-morphism border-white/30">
+                          {policy.category}
+                        </Badge>
+                        <div className="flex items-center text-xs text-muted-foreground">
+                          <Clock className="h-3 w-3 mr-1" />
+                          {new Date(policy.updatedAt).toLocaleDateString()}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </Card>
+                  </Card>
+                </div>
               ))
             ) : (
-              <div className="text-center py-8">
-                <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-2" />
-                <p className="text-sm text-muted-foreground">
-                  {searchQuery ? "No policies found" : "No policies available"}
-                </p>
+              <div className="text-center py-12">
+                <div className="glass-morphism rounded-2xl p-8">
+                  <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
+                  <p className="text-sm text-muted-foreground">
+                    {searchQuery ? "No policies found" : "No policies available"}
+                  </p>
+                </div>
               </div>
             )}
           </div>
         </ScrollArea>
       </div>
 
-      {/* Popular Topics */}
-      <div className="p-4 border-b border-gray-200">
-        <h4 className="text-sm font-medium text-foreground mb-3">Popular Topics</h4>
+      {/* Modern Popular Topics */}
+      <div className="p-4 border-b border-white/10">
+        <h4 className="text-sm font-medium text-foreground mb-4">Popular Topics</h4>
         <div className="flex flex-wrap gap-2">
           {popularTopics.map((topic) => (
             <Badge
               key={topic.name}
               variant="secondary"
-              className={`text-xs cursor-pointer hover:opacity-80 transition-opacity ${topic.color}`}
+              className="text-xs cursor-pointer glass-morphism border-white/20 hover-lift transition-all duration-300 hover:shadow-md"
               onClick={() => setSearchQuery(topic.name)}
             >
               {topic.name}
@@ -149,9 +154,9 @@ export default function PolicySidebar({ onMobileClose }: PolicySidebarProps) {
         </div>
       </div>
 
-      {/* Contact HR */}
+      {/* Modern Contact Support */}
       <div className="p-4 mt-auto">
-        <Card className="bg-amber-50 border-amber-200">
+        <Card className="glass-morphism border-amber-200/50 bg-gradient-to-br from-amber-50/80 to-orange-50/80">
           <CardHeader className="pb-3">
             <div className="flex items-center space-x-2">
               <AlertTriangle className="h-4 w-4 text-amber-600" />
@@ -167,7 +172,7 @@ export default function PolicySidebar({ onMobileClose }: PolicySidebarProps) {
             <div className="space-y-2">
               <Button 
                 size="sm" 
-                className="w-full bg-amber-600 hover:bg-amber-700 text-white"
+                className="w-full bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white hover-lift border-0"
               >
                 <ExternalLink className="h-3 w-3 mr-2" />
                 Contact Support Team

@@ -161,21 +161,23 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
   };
 
   return (
-    <div className="h-full flex flex-col">
-      {/* Header */}
-      <div className="p-6 border-b border-gray-200">
+    <div className="h-full flex flex-col overflow-hidden">
+      {/* Modern Header */}
+      <div className="p-6 border-b border-white/20">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-3">
-            <div className="w-12 h-12 flex items-center justify-center">
+            <div className="w-12 h-12 flex items-center justify-center rounded-xl glass-morphism">
               <img 
                 src={logoPath} 
                 alt="National Pension Commission" 
-                className="w-52 h-52 object-contain"
+                className="w-10 h-10 object-contain"
               />
             </div>
             <div>
-              <h1 className="text-xl font-semibold text-foreground">PenCom Enterprise Assistant</h1>
-              <p className="text-sm text-muted-foreground">Multi-Department Support</p>
+              <h2 className="text-lg font-semibold bg-gradient-to-r from-gray-800 to-gray-600 bg-clip-text text-transparent">
+                PenCom
+              </h2>
+              <p className="text-xs text-muted-foreground">Enterprise Assistant</p>
             </div>
           </div>
           <UserMenu />
@@ -183,15 +185,20 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
       </div>
 
       {/* Department Selector */}
-      <div className="p-4 border-b border-gray-200">
-        <div className="space-y-2">
-          <label className="text-sm font-medium text-muted-foreground">Department</label>
+      <div className="p-4 border-b border-white/10">
+        <div className="space-y-3">
+          <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Department</label>
           <Select value={selectedDepartment} onValueChange={setSelectedDepartment}>
-            <SelectTrigger>
+            <SelectTrigger className="glass-morphism border-white/20 hover-lift">
               <SelectValue placeholder="Select department" />
             </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Departments</SelectItem>
+            <SelectContent className="glass-morphism border-white/20">
+              <SelectItem value="all">
+                <div className="flex items-center space-x-2">
+                  <Users className="h-4 w-4" />
+                  <span>All Departments</span>
+                </div>
+              </SelectItem>
               {departments.map((dept) => (
                 <SelectItem key={dept.id} value={dept.id.toString()}>
                   <div className="flex items-center space-x-2">
@@ -206,11 +213,11 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
       </div>
 
       {/* Action Buttons */}
-      <div className="p-4 border-b border-gray-200 space-y-2">
+      <div className="p-4 border-b border-white/10 space-y-3">
         <Button 
           onClick={handleNewChat}
           disabled={createConversationMutation.isPending}
-          className="w-full"
+          className="w-full gradient-primary text-white hover-lift border-0 font-medium"
         >
           <Plus className="h-4 w-4 mr-2" />
           New Conversation
@@ -218,14 +225,16 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
         
         <Dialog open={showAIQuery} onOpenChange={setShowAIQuery}>
           <DialogTrigger asChild>
-            <Button variant="outline" className="w-full">
+            <Button variant="outline" className="w-full glass-morphism border-white/20 hover-lift">
               <Sparkles className="h-4 w-4 mr-2" />
               AI Query
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-2xl">
+          <DialogContent className="max-w-2xl glass-morphism border-white/20">
             <DialogHeader>
-              <DialogTitle>AI-Powered Data Query</DialogTitle>
+              <DialogTitle className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+                AI-Powered Data Query
+              </DialogTitle>
               <DialogDescription>
                 Ask questions about your enterprise data using natural language. The AI will search across all your databases and documents.
               </DialogDescription>
@@ -243,17 +252,17 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
 • Find conversations about employee support services
 • What are the trending topics in departmental discussions?"
                   rows={6}
-                  className="mt-2"
+                  className="mt-2 glass-morphism border-white/20"
                 />
               </div>
               <div className="flex justify-end gap-2">
-                <Button variant="outline" onClick={() => setShowAIQuery(false)}>
+                <Button variant="outline" onClick={() => setShowAIQuery(false)} className="glass-morphism border-white/20">
                   Cancel
                 </Button>
                 <Button 
                   onClick={handleAIQuery}
                   disabled={executeAIQueryMutation.isPending}
-                  className="min-w-[120px]"
+                  className="min-w-[120px] gradient-primary text-white border-0"
                 >
                   {executeAIQueryMutation.isPending ? (
                     <>
@@ -274,7 +283,7 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
 
         <Button 
           variant="outline" 
-          className="w-full"
+          className="w-full glass-morphism border-white/20 hover-lift"
           onClick={() => {
             setLocation("/document-summarization");
             onMobileClose?.();
@@ -285,184 +294,179 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
         </Button>
       </div>
 
-      {/* Navigation Menu */}
-      <nav className="p-4 space-y-2">
-        <Link 
-          href="/"
-          className={`flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors ${
-            !currentConversationId ? 'bg-blue-50 text-primary' : 'text-muted-foreground hover:bg-gray-50'
-          }`}
-          onClick={onMobileClose}
-        >
-          <MessageCircle className="h-4 w-4" />
-          <span className="font-medium">Chat Assistant</span>
-        </Link>
-        
-        <Link 
-          href="/policy-search"
-          className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
-          onClick={onMobileClose}
-        >
-          <Search className="h-4 w-4" />
-          <span>Policy Search</span>
-        </Link>
-        
-        <Link 
-          href="/document-library"
-          className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
-          onClick={onMobileClose}
-        >
-          <FileText className="h-4 w-4" />
-          <span>Document Library</span>
-        </Link>
-        
-        <Link 
-          href="/conversation-history"
-          className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
-          onClick={onMobileClose}
-        >
-          <History className="h-4 w-4" />
-          <span>Conversation History</span>
-        </Link>
-        
-        <Link 
-          href="/faq"
-          className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
-          onClick={onMobileClose}
-        >
-          <HelpCircle className="h-4 w-4" />
-          <span>FAQ</span>
-        </Link>
-        
-        {permissions.canAccessExternalSources && (
+      {/* Modern Navigation Menu */}
+      <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
+        <div className="space-y-1">
           <Link 
-            href="/external-sources"
-            className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
+            href="/"
+            className={`flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-300 group hover-lift ${
+              !currentConversationId 
+                ? 'glass-morphism bg-gradient-to-r from-blue-50 to-purple-50 text-blue-700 shadow-lg' 
+                : 'text-muted-foreground hover:glass-morphism hover:text-foreground'
+            }`}
             onClick={onMobileClose}
           >
-            <Globe className="h-4 w-4" />
-            <span>External Sources</span>
-            <Badge variant="destructive" className="ml-auto text-xs">ADMIN</Badge>
+            <MessageCircle className="h-5 w-5 transition-transform group-hover:scale-110" />
+            <span className="font-medium">Chat Assistant</span>
           </Link>
-        )}
+          
+          <Link 
+            href="/policy-search"
+            className="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-300 text-muted-foreground hover:glass-morphism hover:text-foreground group hover-lift"
+            onClick={onMobileClose}
+          >
+            <Search className="h-5 w-5 transition-transform group-hover:scale-110" />
+            <span>Policy Search</span>
+          </Link>
+          
+          <Link 
+            href="/document-library"
+            className="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-300 text-muted-foreground hover:glass-morphism hover:text-foreground group hover-lift"
+            onClick={onMobileClose}
+          >
+            <FileText className="h-5 w-5 transition-transform group-hover:scale-110" />
+            <span>Document Library</span>
+          </Link>
+          
+          <Link 
+            href="/conversation-history"
+            className="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-300 text-muted-foreground hover:glass-morphism hover:text-foreground group hover-lift"
+            onClick={onMobileClose}
+          >
+            <History className="h-5 w-5 transition-transform group-hover:scale-110" />
+            <span>Conversation History</span>
+          </Link>
+          
+          <Link 
+            href="/faq"
+            className="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-300 text-muted-foreground hover:glass-morphism hover:text-foreground group hover-lift"
+            onClick={onMobileClose}
+          >
+            <HelpCircle className="h-5 w-5 transition-transform group-hover:scale-110" />
+            <span>FAQ</span>
+          </Link>
+        
+          {/* Enterprise Features */}
+          <div className="mt-6 pt-4 border-t border-white/10">
+            <p className="text-xs font-medium text-muted-foreground mb-3 px-4 uppercase tracking-wide">Enterprise Features</p>
+            
+            {permissions.canAccessExternalSources && (
+              <Link 
+                href="/external-sources"
+                className="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-300 text-muted-foreground hover:glass-morphism hover:text-foreground group hover-lift"
+                onClick={onMobileClose}
+              >
+                <Globe className="h-5 w-5 transition-transform group-hover:scale-110" />
+                <span>External Sources</span>
+                <Badge variant="destructive" className="ml-auto text-xs">ADMIN</Badge>
+              </Link>
+            )}
 
-        {permissions.canAccessDataIntegration && (
-          <Link 
-            href="/database-sources"
-            className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
-            onClick={onMobileClose}
-          >
-            <Database className="h-4 w-4" />
-            <span>Database Sources</span>
-            <Badge variant="destructive" className="ml-auto text-xs">ADMIN</Badge>
-          </Link>
-        )}
+            {permissions.canAccessDataIntegration && (
+              <Link 
+                href="/database-sources"
+                className="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-300 text-muted-foreground hover:glass-morphism hover:text-foreground group hover-lift"
+                onClick={onMobileClose}
+              >
+                <Database className="h-5 w-5 transition-transform group-hover:scale-110" />
+                <span>Database Sources</span>
+                <Badge variant="destructive" className="ml-auto text-xs">ADMIN</Badge>
+              </Link>
+            )}
 
-        {/* Enterprise Features Section */}
-        <div className="pt-4 border-t border-gray-200">
-          <p className="text-xs font-medium text-muted-foreground mb-2 px-4">Enterprise Features</p>
-          
-          {permissions.canAccessAdmin && (
-            <Link 
-              href="/admin-dashboard"
-              className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
-              onClick={onMobileClose}
-            >
-              <BarChart3 className="h-4 w-4" />
-              <span>Admin Dashboard</span>
-              <Badge variant="destructive" className="ml-auto text-xs">ADMIN</Badge>
-            </Link>
-          )}
-          
-          {permissions.canAccessSecurity && (
-            <Link 
-              href="/security-settings"
-              className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
-              onClick={onMobileClose}
-            >
-              <Shield className="h-4 w-4" />
-              <span>Security Settings</span>
-              <Badge variant="destructive" className="ml-auto text-xs">ADMIN</Badge>
-            </Link>
-          )}
-          
-          {permissions.canAccessWorkflows && (
-            <Link 
-              href="/workflow-management"
-              className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
-              onClick={onMobileClose}
-            >
-              <Workflow className="h-4 w-4" />
-              <span>Workflow Management</span>
-              <Badge variant="secondary" className="ml-auto text-xs">MGR</Badge>
-            </Link>
-          )}
-          
-          {permissions.canAccessIntegration && (
-            <Link 
-              href="/integration-management"
-              className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
-              onClick={onMobileClose}
-            >
-              <Settings className="h-4 w-4" />
-              <span>Integration Management</span>
-              <Badge variant="destructive" className="ml-auto text-xs">ADMIN</Badge>
-            </Link>
-          )}
-          
-          {permissions.canAccessReports && (
-            <Link 
-              href="/reports-management"
-              className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
-              onClick={onMobileClose}
-            >
-              <FileBarChart className="h-4 w-4" />
-              <span>Reports Management</span>
-              <Badge variant="secondary" className="ml-auto text-xs">MGR</Badge>
-            </Link>
-          )}
-          
-          {permissions.canAccessDataIntegration && (
-            <Link 
-              href="/data-integration-management"
-              className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
-              onClick={onMobileClose}
-            >
-              <GitMerge className="h-4 w-4" />
-              <span>Data Integration</span>
-              <Badge variant="destructive" className="ml-auto text-xs">ADMIN</Badge>
-            </Link>
-          )}
-          
-          <Link 
-            href="/document-summarization"
-            className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
-            onClick={onMobileClose}
-          >
-            <BookOpen className="h-4 w-4" />
-            <span>Document Summarization</span>
-          </Link>
-          
-          {permissions.canAccessIntentAuthorization && (
-            <Link 
-              href="/intent-authorization"
-              className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-muted-foreground hover:bg-gray-50"
-              onClick={onMobileClose}
-            >
-              <Brain className="h-4 w-4" />
-              <span>Intent Authorization</span>
-              <Badge variant="destructive" className="ml-auto text-xs">ADMIN</Badge>
-            </Link>
-          )}
+            {permissions.canAccessAdmin && (
+              <Link 
+                href="/admin-dashboard"
+                className="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-300 text-muted-foreground hover:glass-morphism hover:text-foreground group hover-lift"
+                onClick={onMobileClose}
+              >
+                <BarChart3 className="h-5 w-5 transition-transform group-hover:scale-110" />
+                <span>Admin Dashboard</span>
+                <Badge variant="destructive" className="ml-auto text-xs">ADMIN</Badge>
+              </Link>
+            )}
+            
+            {permissions.canAccessSecurity && (
+              <Link 
+                href="/security-settings"
+                className="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-300 text-muted-foreground hover:glass-morphism hover:text-foreground group hover-lift"
+                onClick={onMobileClose}
+              >
+                <Shield className="h-5 w-5 transition-transform group-hover:scale-110" />
+                <span>Security Settings</span>
+                <Badge variant="destructive" className="ml-auto text-xs">ADMIN</Badge>
+              </Link>
+            )}
+            
+            {permissions.canAccessWorkflows && (
+              <Link 
+                href="/workflow-management"
+                className="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-300 text-muted-foreground hover:glass-morphism hover:text-foreground group hover-lift"
+                onClick={onMobileClose}
+              >
+                <Workflow className="h-5 w-5 transition-transform group-hover:scale-110" />
+                <span>Workflow Management</span>
+                <Badge variant="secondary" className="ml-auto text-xs">MGR</Badge>
+              </Link>
+            )}
+            
+            {permissions.canAccessIntegration && (
+              <Link 
+                href="/integration-management"
+                className="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-300 text-muted-foreground hover:glass-morphism hover:text-foreground group hover-lift"
+                onClick={onMobileClose}
+              >
+                <Settings className="h-5 w-5 transition-transform group-hover:scale-110" />
+                <span>Integration Management</span>
+                <Badge variant="destructive" className="ml-auto text-xs">ADMIN</Badge>
+              </Link>
+            )}
+            
+            {permissions.canAccessReports && (
+              <Link 
+                href="/reports-management"
+                className="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-300 text-muted-foreground hover:glass-morphism hover:text-foreground group hover-lift"
+                onClick={onMobileClose}
+              >
+                <FileBarChart className="h-5 w-5 transition-transform group-hover:scale-110" />
+                <span>Reports Management</span>
+                <Badge variant="secondary" className="ml-auto text-xs">MGR</Badge>
+              </Link>
+            )}
+            
+            {permissions.canAccessDataIntegration && (
+              <Link 
+                href="/data-integration-management"
+                className="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-300 text-muted-foreground hover:glass-morphism hover:text-foreground group hover-lift"
+                onClick={onMobileClose}
+              >
+                <GitMerge className="h-5 w-5 transition-transform group-hover:scale-110" />
+                <span>Data Integration</span>
+                <Badge variant="destructive" className="ml-auto text-xs">ADMIN</Badge>
+              </Link>
+            )}
+            
+            {permissions.canAccessIntentAuthorization && (
+              <Link 
+                href="/intent-authorization"
+                className="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-300 text-muted-foreground hover:glass-morphism hover:text-foreground group hover-lift"
+                onClick={onMobileClose}
+              >
+                <Brain className="h-5 w-5 transition-transform group-hover:scale-110" />
+                <span>Intent Authorization</span>
+                <Badge variant="destructive" className="ml-auto text-xs">ADMIN</Badge>
+              </Link>
+            )}
+          </div>
         </div>
       </nav>
 
-      {/* Conversations List */}
-      <div className="flex-1 p-4">
-        <div className="space-y-3">
+      {/* Modern Conversations List */}
+      <div className="flex-1 p-4 border-t border-white/10">
+        <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-medium text-foreground">Recent Conversations</h3>
-            <Badge variant="secondary" className="text-xs">
+            <Badge variant="secondary" className="text-xs glass-morphism border-white/20">
               {conversations.length}
             </Badge>
           </div>
@@ -472,27 +476,29 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
               placeholder="Search conversations..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="text-sm"
+              className="text-sm glass-morphism border-white/20"
             />
           )}
           
-          <ScrollArea className="h-64">
+          <ScrollArea className="h-48">
             <div className="space-y-2">
               {filteredConversations.map((conversation) => (
-                <Card key={conversation.id} className="p-0">
+                <div key={conversation.id} className="group">
                   <Link 
                     href={`/chat/${conversation.id}`}
-                    className={`block p-3 hover:bg-gray-50 transition-colors ${
-                      currentConversationId === conversation.id ? 'bg-blue-50' : ''
+                    className={`block p-3 rounded-xl transition-all duration-300 hover-lift ${
+                      currentConversationId === conversation.id 
+                        ? 'glass-morphism bg-gradient-to-r from-blue-50 to-purple-50 text-blue-700' 
+                        : 'hover:glass-morphism hover:text-foreground text-muted-foreground'
                     }`}
                     onClick={onMobileClose}
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-foreground truncate">
+                        <p className="text-sm font-medium truncate">
                           {conversation.title}
                         </p>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-xs opacity-70">
                           {new Date(conversation.updatedAt).toLocaleDateString()}
                         </p>
                       </div>
@@ -500,39 +506,39 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
                         variant="ghost"
                         size="sm"
                         onClick={(e) => handleDeleteConversation(e, conversation.id)}
-                        className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                        className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-all duration-300 hover:bg-red-100 hover:text-red-600"
                       >
                         <Trash2 className="h-3 w-3" />
                       </Button>
                     </div>
                   </Link>
-                </Card>
+                </div>
               ))}
             </div>
           </ScrollArea>
         </div>
       </div>
 
-      {/* Quick Actions */}
-      <div className="p-4 border-t border-gray-200">
+      {/* Modern Quick Actions */}
+      <div className="p-4 border-t border-white/10">
         <div className="space-y-3">
-          <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+          <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
             Quick Actions
           </h3>
           <div className="grid grid-cols-2 gap-2">
-            <Button variant="outline" size="sm" className="h-auto p-3 flex-col">
+            <Button variant="outline" size="sm" className="h-auto p-3 flex-col glass-morphism border-white/20 hover-lift">
               <Calendar className="h-4 w-4 mb-1" />
               <span className="text-xs">Schedule Request</span>
             </Button>
-            <Button variant="outline" size="sm" className="h-auto p-3 flex-col">
+            <Button variant="outline" size="sm" className="h-auto p-3 flex-col glass-morphism border-white/20 hover-lift">
               <Heart className="h-4 w-4 mb-1" />
               <span className="text-xs">Employee Support</span>
             </Button>
-            <Button variant="outline" size="sm" className="h-auto p-3 flex-col">
+            <Button variant="outline" size="sm" className="h-auto p-3 flex-col glass-morphism border-white/20 hover-lift">
               <GraduationCap className="h-4 w-4 mb-1" />
               <span className="text-xs">Development</span>
             </Button>
-            <Button variant="outline" size="sm" className="h-auto p-3 flex-col">
+            <Button variant="outline" size="sm" className="h-auto p-3 flex-col glass-morphism border-white/20 hover-lift">
               <Phone className="h-4 w-4 mb-1" />
               <span className="text-xs">Department Support</span>
             </Button>
