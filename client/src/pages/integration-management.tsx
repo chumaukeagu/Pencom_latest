@@ -12,6 +12,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Plus, Settings, TestTube, AlertCircle, CheckCircle, Globe, MessageSquare, Calendar, FileText } from "lucide-react";
+import logoPath from "@assets/PenComlogo_1752146298998.png";
 
 interface Integration {
   id: number;
@@ -260,9 +261,16 @@ export default function IntegrationManagement() {
   return (
     <div className="p-8 space-y-8 max-w-7xl mx-auto">
       <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Integration Management</h1>
-          <p className="text-gray-600">Connect and manage external systems</p>
+        <div className="flex items-center space-x-4">
+          <img 
+            src={logoPath} 
+            alt="PenCom" 
+            className="h-12 w-12 object-contain"
+          />
+          <div>
+            <h1 className="text-3xl font-bold">Integration Management</h1>
+            <p className="text-gray-600">Connect and manage external systems</p>
+          </div>
         </div>
         <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
           <DialogTrigger asChild>
