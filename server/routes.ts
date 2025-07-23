@@ -32,6 +32,7 @@ import { documentSummarizationRouter } from "./routes/document-summarization";
 import intentAuthorizationRoutes from "./routes/intent-authorization";
 import advancedUploadRoutes from "./routes/advanced-upload";
 import redactionRoutes from "./routes/redaction";
+import externalSourcesRoutes from "./routes/external-sources";
 import { adminOnlyMiddleware, managerOrAdminMiddleware, AuthenticatedRequest } from "./middleware/admin-only";
 
 
@@ -421,6 +422,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.use("/api/intent-authorization", adminOnlyMiddleware, intentAuthorizationRoutes); // ADMIN ONLY - Core Security
   app.use("/api/advanced-upload", advancedUploadRoutes); // Manager/Admin Only - Advanced File Processing
   app.use("/api/redaction", adminOnlyMiddleware, redactionRoutes); // ADMIN ONLY - AI Redaction System
+  app.use("/api/external-sources", externalSourcesRoutes); // ADMIN ONLY - External Data Sources
 
   const httpServer = createServer(app);
   return httpServer;
