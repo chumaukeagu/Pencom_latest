@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Chat from "@/pages/chat";
+import AIQuery from "@/pages/ai-query";
 import PolicySearch from "@/pages/policy-search";
 import DocumentLibrary from "@/pages/document-library";
 import ConversationHistory from "@/pages/conversation-history";
@@ -38,6 +39,7 @@ function Router() {
       {/* Protected routes */}
       <Route path="/" component={() => <ProtectedRoute><Chat /></ProtectedRoute>} />
       <Route path="/chat/:id?" component={() => <ProtectedRoute><Chat /></ProtectedRoute>} />
+      <Route path="/ai-query" component={() => <ProtectedRoute><AIQuery /></ProtectedRoute>} />
       <Route path="/policy-search" component={() => <ProtectedRoute><PolicySearch /></ProtectedRoute>} />
       <Route path="/document-library" component={() => <ProtectedRoute><DocumentLibrary /></ProtectedRoute>} />
       <Route path="/conversation-history" component={() => <ProtectedRoute><ConversationHistory /></ProtectedRoute>} />

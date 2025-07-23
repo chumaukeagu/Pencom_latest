@@ -10,7 +10,9 @@ import {
   HelpCircle,
   Settings,
   Shield,
-  FileBarChart
+  FileBarChart,
+  Brain,
+  BookOpen
 } from "lucide-react";
 import type { Conversation } from "@shared/schema";
 import logoPath from "@assets/PenComlogo_1752146298998.png";
@@ -32,6 +34,8 @@ export default function SimpleSidebar({ currentConversationId, onMobileClose }: 
 
   const navigation = [
     { name: 'Chat', href: '/', icon: MessageCircle },
+    { name: 'AI Query', href: '/ai-query', icon: Brain },
+    { name: 'Document Summarization', href: '/document-summarization', icon: BookOpen },
     { name: 'Search Policies', href: '/policy-search', icon: Search },
     { name: 'Document Library', href: '/document-library', icon: FileText },
     { name: 'History', href: '/conversation-history', icon: History },
