@@ -359,76 +359,126 @@ export class RedactionAIService {
     return new Promise((resolve) => {
       const entities: DetectedEntity[] = [];
       
-      // Split text into words and check each for predefined patterns
-      const words = text.split(/\s+/);
+      // Enhanced pattern detection with better position tracking
       let currentIndex = 0;
       
-      words.forEach(word => {
-        const cleanWord = word.replace(/[^\w@.-]/g, '');
-        
-        // Email validation
-        if (validator.isEmail(cleanWord)) {
-          const rule = this.rules.find(r => r.id === 'email-detection');
-          entities.push({
-            text: word,
-            type: 'email',
-            category: 'pii',
-            start: currentIndex,
-            end: currentIndex + word.length,
-            confidence: 0.95,
-            redactedValue: rule ? this.applyMasking(word, rule.maskingFormat, rule.customMask) : '[EMAIL]',
-            ruleId: 'email-detection'
-          });
-        }
-        
-        // URL validation
-        if (validator.isURL(cleanWord, { require_protocol: false })) {
-          entities.push({
-            text: word,
-            type: 'url',
-            category: 'pii',
-            start: currentIndex,
-            end: currentIndex + word.length,
-            confidence: 0.9,
-            redactedValue: '[URL]',
-            ruleId: 'predefined-url'
-          });
-        }
-        
-        // IP Address validation
-        if (validator.isIP(cleanWord)) {
-          entities.push({
-            text: word,
-            type: 'ip_address',
-            category: 'pii',
-            start: currentIndex,
-            end: currentIndex + word.length,
-            confidence: 0.95,
-            redactedValue: '[IP_ADDRESS]',
-            ruleId: 'predefined-ip'
-          });
-        }
-        
-        // Credit card validation
-        if (validator.isCreditCard(cleanWord.replace(/[-\s]/g, ''))) {
-          const rule = this.rules.find(r => r.id === 'credit-card-detection');
-          entities.push({
-            text: word,
-            type: 'credit_card',
-            category: 'financial',
-            start: currentIndex,
-            end: currentIndex + word.length,
-            confidence: 0.95,
-            redactedValue: rule ? this.applyMasking(word, rule.maskingFormat, rule.customMask) : '****-****-****-' + word.slice(-4),
-            ruleId: 'credit-card-detection'
-          });
-        }
-        
-        currentIndex += word.length + 1; // +1 for space
-      });
+      // Email pattern detection
+      const emailRegex = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/g;
+      let emailMatch;
+      while ((emailMatch = emailRegex.exec(text)) !== null) {
+        const rule = this.rules.find(r => r.id === 'email-detection');
+        entities.push({
+          text: emailMatch[0],
+          type: 'email',
+          category: 'pii',
+          start: emailMatch.index,
+          end: emailMatch.index + emailMatch[0].length,
+          confidence: 0.95,
+          redactedValue: rule ? this.applyMasking(emailMatch[0], rule.maskingFormat, rule.customMask) : '[EMAIL]',
+          ruleId: 'email-detection'
+        });
+      }
+      
+      // Phone number pattern detection
+      const phoneRegex = /\b(?:\+?1[-.\s]?)?\(?[0-9]{3}\)?[-.\s]?[0-9]{3}[-.\s]?[0-9]{4}\b/g;
+      let phoneMatch;
+      while ((phoneMatch = phoneRegex.exec(text)) !== null) {
+        const rule = this.rules.find(r => r.id === 'phone-detection');
+        entities.push({
+          text: phoneMatch[0],
+          type: 'phone',
+          category: 'pii',
+          start: phoneMatch.index,
+          end: phoneMatch.index + phoneMatch[0].length,
+          confidence: 0.9,
+          redactedValue: rule ? this.applyMasking(phoneMatch[0], rule.maskingFormat, rule.customMask) : '[PHONE]',
+          ruleId: 'phone-detection'
+        });
+      }
+      
+      // SSN pattern detection
+      const ssnRegex = /\b\d{3}-\d{2}-\d{4}\b/g;
+      let ssnMatch;
+      while ((ssnMatch = ssnRegex.exec(text)) !== null) {
+        const rule = this.rules.find(r => r.id === 'ssn-detection');
+        entities.push({
+          text: ssnMatch[0],
+          type: 'ssn',
+          category: 'pii',
+          start: ssnMatch.index,
+          end: ssnMatch.index + ssnMatch[0].length,
+          confidence: 0.95,
+          redactedValue: rule ? this.applyMasking(ssnMatch[0], rule.maskingFormat, rule.customMask) : 'XXX-XX-XXXX',
+          ruleId: 'ssn-detection'
+        });
+      }
+      
+      // URL validation using regex (more reliable than word-by-word)
+      const urlRegex = /https?:\/\/[^\s]+/g;
+      let urlMatch;
+      while ((urlMatch = urlRegex.exec(text)) !== null) {
+        entities.push({
+          text: urlMatch[0],
+          type: 'url',
+          category: 'pii',
+          start: urlMatch.index,
+          end: urlMatch.index + urlMatch[0].length,
+          confidence: 0.9,
+          redactedValue: '[URL]',
+          ruleId: 'predefined-url'
+        });
+      }
+      
+      // Credit card detection with improved regex
+      const ccRegex = /\b(?:\d{4}[-\s]?){3}\d{4}\b/g;
+      let ccMatch;
+      while ((ccMatch = ccRegex.exec(text)) !== null) {
+        const rule = this.rules.find(r => r.id === 'credit-card-detection');
+        entities.push({
+          text: ccMatch[0],
+          type: 'credit_card',
+          category: 'financial',
+          start: ccMatch.index,
+          end: ccMatch.index + ccMatch[0].length,
+          confidence: 0.95,
+          redactedValue: rule ? this.applyMasking(ccMatch[0], rule.maskingFormat, rule.customMask) : '****-****-****-' + ccMatch[0].slice(-4),
+          ruleId: 'credit-card-detection'
+        });
+      }
       
       resolve(entities);
     });
+  }
+
+  /**
+   * Fix word-by-word validation patterns
+   */
+  private detectWordPatterns(text: string, config: RedactionConfig): DetectedEntity[] {
+    const entities: DetectedEntity[] = [];
+    const words = text.split(/\s+/);
+    let currentIndex = 0;
+    
+    words.forEach(word => {
+      const cleanWord = word.replace(/[^\w@.-]/g, '');
+      
+      // IP Address validation
+      if (validator.isIP(cleanWord)) {
+        entities.push({
+          text: word,
+          type: 'ip_address',
+          category: 'pii',
+          start: currentIndex,
+          end: currentIndex + word.length,
+          confidence: 0.95,
+          redactedValue: '[IP_ADDRESS]',
+          ruleId: 'predefined-ip'
+        });
+      }
+      
+      currentIndex += word.length + 1; // +1 for space
+    });
+    
+    return entities;
   }
 
   /**
@@ -504,9 +554,8 @@ export class RedactionAIService {
           : '[REDACTED]';
       }
       
-      // Validate entity positions
+      // Validate entity positions and apply redaction
       if (entity.start >= 0 && entity.end <= redactedText.length && entity.start < entity.end) {
-        // Replace the text with the redacted value
         const before = redactedText.substring(0, entity.start);
         const after = redactedText.substring(entity.end);
         redactedText = before + entity.redactedValue + after;
