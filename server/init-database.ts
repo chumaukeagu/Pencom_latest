@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { policies } from "@shared/schema";
+import { policies, externalSources } from "@shared/schema";
 import { count } from "drizzle-orm";
 
 export async function initializeDatabase() {
@@ -66,7 +66,74 @@ export async function initializeDatabase() {
 
     await db.insert(policies).values(samplePolicies);
     console.log(`Initialized database with ${samplePolicies.length} sample policies`);
+
+    // Initialize sample external sources
+    await initializeSampleExternalSources();
+
+    console.log("Database initialized successfully");
   } catch (error) {
     console.error('Failed to initialize database:', error);
+  }
+}
+
+async function initializeSampleExternalSources() {
+  try {
+    const { count: sourceCount } = await db.select({ count: count() }).from(externalSources).then(result => result[0]);
+    
+    if (sourceCount > 0) {
+      console.log(`External sources already initialized with ${sourceCount} sources`);
+      return;
+    }
+
+    const sampleSources = [
+      {
+        id: "pencom-official",
+        name: "PenCom Official Website",
+        url: "https://www.pencom.gov.ng",
+        description: "Official National Pension Commission website with regulatory guidelines, circulars, and pension industry information",
+        category: "Regulatory Authority",
+        isActive: true,
+        searchKeywords: ["pension", "regulation", "pfas", "guidelines", "circular"],
+        departmentId: null
+      },
+      {
+        id: "cbn-guidelines",
+        name: "Central Bank of Nigeria",
+        url: "https://www.cbn.gov.ng",
+        description: "CBN monetary policy guidelines and financial sector regulations affecting pension investments",
+        category: "Financial Authority",
+        isActive: true,
+        searchKeywords: ["monetary policy", "investment", "banking", "financial", "regulation"],
+        departmentId: null
+      },
+      {
+        id: "firs-tax-info",
+        name: "Federal Inland Revenue Service",
+        url: "https://www.firs.gov.ng",
+        description: "Tax guidelines and regulations for pension contributions and benefits",
+        category: "Tax Authority",
+        isActive: true,
+        searchKeywords: ["tax", "contribution", "benefits", "paye", "withholding"],
+        departmentId: null
+      },
+      {
+        id: "naicom-insurance",
+        name: "National Insurance Commission",
+        url: "https://www.naicom.gov.ng",
+        description: "Insurance regulations and guidelines for pension-related insurance products",
+        category: "Insurance Authority",
+        isActive: true,
+        searchKeywords: ["insurance", "annuity", "coverage", "claims", "benefits"],
+        departmentId: null
+      }
+    ];
+
+    for (const source of sampleSources) {
+      await db.insert(externalSources).values(source);
+    }
+
+    console.log(`Initialized ${sampleSources.length} sample external sources`);
+  } catch (error) {
+    console.error("Error initializing sample external sources:", error);
   }
 }

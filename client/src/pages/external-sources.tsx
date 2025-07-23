@@ -46,7 +46,11 @@ export default function ExternalSources() {
   const { data: sources, isLoading } = useQuery({
     queryKey: ['/api/external-sources'],
     queryFn: async () => {
-      const response = await fetch('/api/external-sources');
+      const response = await fetch('/api/external-sources', {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('auth_token')}`
+        }
+      });
       if (!response.ok) throw new Error('Failed to fetch external sources');
       return response.json();
     }
@@ -59,7 +63,7 @@ export default function ExternalSources() {
         id: data.name.toLowerCase().replace(/\s+/g, '-'),
         searchKeywords: data.searchKeywords.split(',').map(k => k.trim())
       };
-      return apiRequest('/api/external-sources', 'POST', sourceData);
+      return apiRequest('POST', '/api/external-sources', sourceData);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/external-sources'] });
@@ -77,7 +81,7 @@ export default function ExternalSources() {
         ...data,
         searchKeywords: data.searchKeywords.split(',').map(k => k.trim())
       };
-      return apiRequest(`/api/external-sources/${editingSource?.id}`, 'PUT', sourceData);
+      return apiRequest('PUT', `/api/external-sources/${editingSource?.id}`, sourceData);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/external-sources'] });
@@ -91,7 +95,7 @@ export default function ExternalSources() {
 
   const deleteSourceMutation = useMutation({
     mutationFn: async (id: string) => {
-      return apiRequest(`/api/external-sources/${id}`, 'DELETE');
+      return apiRequest('DELETE', `/api/external-sources/${id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/external-sources'] });
@@ -104,7 +108,7 @@ export default function ExternalSources() {
 
   const toggleSourceMutation = useMutation({
     mutationFn: async ({ id, isActive }: { id: string; isActive: boolean }) => {
-      return apiRequest(`/api/external-sources/${id}`, 'PUT', { isActive });
+      return apiRequest('PUT', `/api/external-sources/${id}`, { isActive });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/external-sources'] });
