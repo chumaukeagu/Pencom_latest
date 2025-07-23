@@ -420,7 +420,7 @@ export default function RedactionManagement() {
                     id="test-text"
                     value={testText}
                     onChange={(e) => setTestText(e.target.value)}
-                    placeholder="Enter text to test redaction..."
+                    placeholder="Enter text to test redaction... Example: John Doe called from 555-123-4567 about his SSN 123-45-6789"
                     rows={6}
                     className="glass-morphism border-white/20"
                   />

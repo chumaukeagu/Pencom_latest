@@ -26,7 +26,7 @@ router.post('/process', adminOnlyMiddleware, async (req: AuthenticatedRequest, r
     const redactionConfig: RedactionConfig = {
       userId: req.user?.id,
       userRole: req.user?.roleId?.toString(),
-      department: req.user?.departmentId?.toString() || 'general',
+      department: 'general',
       strictMode: true,
       allowOverrides: false,
       auditLevel: 'standard',
@@ -78,7 +78,7 @@ router.post('/batch', managerOrAdminMiddleware, async (req: AuthenticatedRequest
     const redactionConfig: RedactionConfig = {
       userId: req.user?.id,
       userRole: req.user?.roleId?.toString(),
-      department: req.user?.departmentId?.toString() || 'general',
+      department: 'general',
       strictMode: true,
       allowOverrides: false,
       auditLevel: 'standard',

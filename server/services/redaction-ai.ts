@@ -368,6 +368,7 @@ export class RedactionAIService {
         
         // Email validation
         if (validator.isEmail(cleanWord)) {
+          const rule = this.rules.find(r => r.id === 'email-detection');
           entities.push({
             text: word,
             type: 'email',
@@ -375,8 +376,8 @@ export class RedactionAIService {
             start: currentIndex,
             end: currentIndex + word.length,
             confidence: 0.95,
-            redactedValue: '[EMAIL]',
-            ruleId: 'predefined-email'
+            redactedValue: rule ? this.applyMasking(word, rule.maskingFormat, rule.customMask) : '[EMAIL]',
+            ruleId: 'email-detection'
           });
         }
         
@@ -410,6 +411,7 @@ export class RedactionAIService {
         
         // Credit card validation
         if (validator.isCreditCard(cleanWord.replace(/[-\s]/g, ''))) {
+          const rule = this.rules.find(r => r.id === 'credit-card-detection');
           entities.push({
             text: word,
             type: 'credit_card',
@@ -417,8 +419,8 @@ export class RedactionAIService {
             start: currentIndex,
             end: currentIndex + word.length,
             confidence: 0.95,
-            redactedValue: this.applyMasking(word, 'partial', '****-****-****-{last4}'),
-            ruleId: 'predefined-credit-card'
+            redactedValue: rule ? this.applyMasking(word, rule.maskingFormat, rule.customMask) : '****-****-****-' + word.slice(-4),
+            ruleId: 'credit-card-detection'
           });
         }
         
@@ -489,13 +491,26 @@ export class RedactionAIService {
   ): string {
     let redactedText = text;
     
-    // Sort entities by start position in reverse order
+    // Sort entities by start position in reverse order to avoid position shifting
     const sortedEntities = [...entities].sort((a, b) => b.start - a.start);
     
     sortedEntities.forEach(entity => {
-      const before = redactedText.substring(0, entity.start);
-      const after = redactedText.substring(entity.end);
-      redactedText = before + entity.redactedValue + after;
+      // Ensure the entity has a redacted value
+      if (!entity.redactedValue) {
+        // Apply default redaction based on type
+        const rule = this.rules.find(r => r.id === entity.ruleId);
+        entity.redactedValue = rule 
+          ? this.applyMasking(entity.text, rule.maskingFormat, rule.customMask)
+          : '[REDACTED]';
+      }
+      
+      // Validate entity positions
+      if (entity.start >= 0 && entity.end <= redactedText.length && entity.start < entity.end) {
+        // Replace the text with the redacted value
+        const before = redactedText.substring(0, entity.start);
+        const after = redactedText.substring(entity.end);
+        redactedText = before + entity.redactedValue + after;
+      }
     });
     
     return redactedText;
