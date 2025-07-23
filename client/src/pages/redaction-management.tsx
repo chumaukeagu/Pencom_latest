@@ -295,15 +295,15 @@ export default function RedactionManagement() {
 
   return (
     <div className="p-8 space-y-8 max-w-7xl mx-auto">
-      <div className="flex items-center space-x-3">
-        <div className="glass-morphism rounded-xl p-3">
-          <Shield className="h-6 w-6 text-red-600" />
+      <div className="flex items-center space-x-4">
+        <div className="bg-red-50 border border-red-200 rounded-lg p-3">
+          <Shield className="h-8 w-8 text-red-600" />
         </div>
         <div>
-          <h1 className="text-2xl font-bold bg-gradient-to-r from-gray-800 to-gray-600 bg-clip-text text-transparent">
+          <h1 className="text-3xl font-bold text-gray-900">
             AI Redaction Management
           </h1>
-          <p className="text-muted-foreground">
+          <p className="text-gray-600 text-lg">
             Advanced PII/PHI detection and redaction with real-time processing
           </p>
         </div>
@@ -323,50 +323,58 @@ export default function RedactionManagement() {
 
       {/* Statistics Cards */}
       {statistics && !statsError && (
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <Card className="glass-morphism border-white/20">
-            <CardContent className="p-4">
-              <div className="flex items-center space-x-2">
-                <Zap className="h-4 w-4 text-blue-500" />
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+          <Card className="bg-white border border-gray-200">
+            <CardContent className="p-6">
+              <div className="flex items-center space-x-3">
+                <div className="bg-blue-50 p-2 rounded-lg">
+                  <Zap className="h-5 w-5 text-blue-600" />
+                </div>
                 <div>
-                  <p className="text-sm text-muted-foreground">Total Redactions</p>
-                  <p className="text-xl font-bold">{statistics.totalRedactions}</p>
+                  <p className="text-sm font-medium text-gray-600">Total Redactions</p>
+                  <p className="text-2xl font-bold text-gray-900">{statistics.totalRedactions}</p>
                 </div>
               </div>
             </CardContent>
           </Card>
           
-          <Card className="glass-morphism border-white/20">
-            <CardContent className="p-4">
-              <div className="flex items-center space-x-2">
-                <Settings className="h-4 w-4 text-green-500" />
+          <Card className="bg-white border border-gray-200">
+            <CardContent className="p-6">
+              <div className="flex items-center space-x-3">
+                <div className="bg-green-50 p-2 rounded-lg">
+                  <Settings className="h-5 w-5 text-green-600" />
+                </div>
                 <div>
-                  <p className="text-sm text-muted-foreground">Active Rules</p>
-                  <p className="text-xl font-bold">{statistics.activeRules}/{statistics.totalRules}</p>
+                  <p className="text-sm font-medium text-gray-600">Active Rules</p>
+                  <p className="text-2xl font-bold text-gray-900">{statistics.activeRules}/{statistics.totalRules}</p>
                 </div>
               </div>
             </CardContent>
           </Card>
           
-          <Card className="glass-morphism border-white/20">
-            <CardContent className="p-4">
-              <div className="flex items-center space-x-2">
-                <Clock className="h-4 w-4 text-orange-500" />
+          <Card className="bg-white border border-gray-200">
+            <CardContent className="p-6">
+              <div className="flex items-center space-x-3">
+                <div className="bg-orange-50 p-2 rounded-lg">
+                  <Clock className="h-5 w-5 text-orange-600" />
+                </div>
                 <div>
-                  <p className="text-sm text-muted-foreground">Last 24h</p>
-                  <p className="text-xl font-bold">{statistics.redactionsByTimeframe.lastDay}</p>
+                  <p className="text-sm font-medium text-gray-600">Last 24h</p>
+                  <p className="text-2xl font-bold text-gray-900">{statistics.redactionsByTimeframe.lastDay}</p>
                 </div>
               </div>
             </CardContent>
           </Card>
           
-          <Card className="glass-morphism border-white/20">
-            <CardContent className="p-4">
-              <div className="flex items-center space-x-2">
-                <CheckCircle className="h-4 w-4 text-purple-500" />
+          <Card className="bg-white border border-gray-200">
+            <CardContent className="p-6">
+              <div className="flex items-center space-x-3">
+                <div className="bg-purple-50 p-2 rounded-lg">
+                  <CheckCircle className="h-5 w-5 text-purple-600" />
+                </div>
                 <div>
-                  <p className="text-sm text-muted-foreground">Compliance Score</p>
-                  <p className="text-xl font-bold">{complianceReport ? (complianceReport.averageConfidence * 100).toFixed(1) : 0}%</p>
+                  <p className="text-sm font-medium text-gray-600">Compliance Score</p>
+                  <p className="text-2xl font-bold text-gray-900">{complianceReport ? (complianceReport.averageConfidence * 100).toFixed(1) : 0}%</p>
                 </div>
               </div>
             </CardContent>
@@ -375,7 +383,7 @@ export default function RedactionManagement() {
       )}
 
       <Tabs defaultValue="test" className="space-y-6">
-        <TabsList className="glass-morphism border-white/20">
+        <TabsList className="bg-white border border-gray-200">
           <TabsTrigger value="test" className="flex items-center space-x-2">
             <TestTube className="h-4 w-4" />
             <span>Test & Preview</span>
@@ -406,23 +414,23 @@ export default function RedactionManagement() {
           
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Test Input */}
-            <Card className="glass-morphism border-white/20">
+            <Card className="bg-white border border-gray-200">
               <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <TestTube className="h-5 w-5" />
+                <CardTitle className="flex items-center space-x-2 text-gray-900">
+                  <TestTube className="h-5 w-5 text-blue-600" />
                   <span>Redaction Testing</span>
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="test-text">Test Text</Label>
+                  <Label htmlFor="test-text" className="text-gray-700 font-medium">Test Text</Label>
                   <Textarea
                     id="test-text"
                     value={testText}
                     onChange={(e) => setTestText(e.target.value)}
                     placeholder="Enter text to test redaction... Example: John Doe called from 555-123-4567 about his SSN 123-45-6789"
                     rows={6}
-                    className="glass-morphism border-white/20"
+                    className="bg-white border border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
                   />
                 </div>
 
@@ -438,7 +446,7 @@ export default function RedactionManagement() {
                   <Button
                     onClick={() => testRedactionMutation.mutate()}
                     disabled={testRedactionMutation.isPending || !testText}
-                    className="gradient-primary text-white hover-lift"
+                    className="bg-blue-600 text-white hover:bg-blue-700"
                   >
                     {testRedactionMutation.isPending ? (
                       <>
@@ -457,11 +465,11 @@ export default function RedactionManagement() {
             </Card>
 
             {/* Test Results */}
-            <Card className="glass-morphism border-white/20">
+            <Card className="bg-white border border-gray-200">
               <CardHeader>
                 <CardTitle className="flex items-center justify-between">
-                  <div className="flex items-center space-x-2">
-                    <FileText className="h-5 w-5" />
+                  <div className="flex items-center space-x-2 text-gray-900">
+                    <FileText className="h-5 w-5 text-green-600" />
                     <span>Results</span>
                   </div>
                   {redactionResult && (
@@ -469,7 +477,7 @@ export default function RedactionManagement() {
                       variant="outline"
                       size="sm"
                       onClick={() => setShowOriginal(!showOriginal)}
-                      className="glass-morphism border-white/20"
+                      className="bg-white border border-gray-300 hover:bg-gray-50"
                     >
                       {showOriginal ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </Button>
@@ -480,33 +488,35 @@ export default function RedactionManagement() {
                 {redactionResult ? (
                   <>
                     <div className="space-y-2">
-                      <Label>Processed Text</Label>
-                      <div className="p-3 bg-white/5 rounded glass-morphism border border-white/10">
-                        <p className="text-sm font-mono">
+                      <Label className="text-gray-700 font-medium">Processed Text</Label>
+                      <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
+                        <p className="text-sm font-mono text-gray-900">
                           {showOriginal ? redactionResult.originalText : redactionResult.redactedText}
                         </p>
                       </div>
                     </div>
 
                     <div className="space-y-2">
-                      <Label>Detected Entities ({redactionResult.entities.length})</Label>
+                      <Label className="text-gray-700 font-medium">Detected Entities ({redactionResult.entities.length})</Label>
                       <div className="space-y-2 max-h-48 overflow-y-auto">
                         {redactionResult.entities.map((entity, index) => (
-                          <div key={index} className="flex items-center justify-between p-2 bg-white/5 rounded glass-morphism">
-                            <div className="flex items-center space-x-2">
-                              {getCategoryIcon(entity.category)}
+                          <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-200">
+                            <div className="flex items-center space-x-3">
+                              <div className="text-gray-600">
+                                {getCategoryIcon(entity.category)}
+                              </div>
                               <div>
-                                <p className="text-sm font-medium">{entity.type}</p>
-                                <p className="text-xs text-muted-foreground">
+                                <p className="text-sm font-medium text-gray-900">{entity.type}</p>
+                                <p className="text-xs text-gray-600">
                                   {showOriginal ? entity.text : entity.redactedValue}
                                 </p>
                               </div>
                             </div>
                             <div className="flex items-center space-x-2">
-                              <Badge variant="outline" className={`${getCategoryColor(entity.category)} text-white text-xs`}>
+                              <Badge variant="outline" className={`${getCategoryColor(entity.category)} text-white text-xs border-0`}>
                                 {entity.category.toUpperCase()}
                               </Badge>
-                              <Badge variant="secondary" className="text-xs">
+                              <Badge variant="secondary" className="text-xs bg-gray-200 text-gray-800">
                                 {(entity.confidence * 100).toFixed(0)}%
                               </Badge>
                             </div>
