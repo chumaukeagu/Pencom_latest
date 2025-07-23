@@ -643,4 +643,111 @@ export class RedactionAIService {
       recentActivity: this.auditEntries.slice(-10)
     };
   }
+
+  /**
+   * Get redaction statistics
+   */
+  async getRedactionStatistics(): Promise<any> {
+    return {
+      totalRedactions: this.auditEntries.length,
+      activeRules: this.rules.filter(r => r.enabled).length,
+      totalRules: this.rules.length,
+      redactionsByTimeframe: {
+        lastDay: this.auditEntries.filter(entry => 
+          new Date(entry.timestamp).getTime() > Date.now() - 24 * 60 * 60 * 1000
+        ).length,
+        lastWeek: this.auditEntries.filter(entry => 
+          new Date(entry.timestamp).getTime() > Date.now() - 7 * 24 * 60 * 60 * 1000
+        ).length,
+        lastMonth: this.auditEntries.filter(entry => 
+          new Date(entry.timestamp).getTime() > Date.now() - 30 * 24 * 60 * 60 * 1000
+        ).length
+      }
+    };
+  }
+
+  /**
+   * Get compliance report
+   */
+  async getComplianceReport(): Promise<any> {
+    const confidenceRanges = {
+      'High (90-100%)': 0,
+      'Good (70-89%)': 0,
+      'Medium (50-69%)': 0,
+      'Low (<50%)': 0
+    };
+
+    this.auditEntries.forEach(entry => {
+      if (entry.confidence >= 0.9) confidenceRanges['High (90-100%)']++;
+      else if (entry.confidence >= 0.7) confidenceRanges['Good (70-89%)']++;
+      else if (entry.confidence >= 0.5) confidenceRanges['Medium (50-69%)']++;
+      else confidenceRanges['Low (<50%)']++;
+    });
+
+    return {
+      totalRedactions: this.auditEntries.length,
+      averageConfidence: this.auditEntries.length > 0 
+        ? this.auditEntries.reduce((sum, entry) => sum + entry.confidence, 0) / this.auditEntries.length
+        : 0,
+      recentActivity: this.auditEntries.slice(-10),
+      byConfidence: confidenceRanges
+    };
+  }
+
+  /**
+   * Get redaction rules
+   */
+  async getRedactionRules(): Promise<RedactionRule[]> {
+    return this.rules;
+  }
+
+  /**
+   * Add redaction rule
+   */
+  async addRedactionRule(ruleData: Partial<RedactionRule>): Promise<RedactionRule> {
+    const rule: RedactionRule = {
+      id: uuidv4(),
+      name: ruleData.name || 'Untitled Rule',
+      pattern: ruleData.pattern || '',
+      type: ruleData.type || 'regex',
+      category: ruleData.category || 'custom',
+      priority: ruleData.priority || 1,
+      enabled: ruleData.enabled !== undefined ? ruleData.enabled : true,
+      maskingFormat: ruleData.maskingFormat || 'redacted',
+      customMask: ruleData.customMask,
+      confidence: ruleData.confidence || 0.8,
+      industry: ruleData.industry,
+      department: ruleData.department
+    };
+
+    this.rules.push(rule);
+    return rule;
+  }
+
+  /**
+   * Update redaction rule
+   */
+  async updateRedactionRule(id: string, updates: Partial<RedactionRule>): Promise<RedactionRule | null> {
+    const ruleIndex = this.rules.findIndex(r => r.id === id);
+    if (ruleIndex === -1) return null;
+
+    this.rules[ruleIndex] = {
+      ...this.rules[ruleIndex],
+      ...updates,
+      id
+    };
+
+    return this.rules[ruleIndex];
+  }
+
+  /**
+   * Delete redaction rule
+   */
+  async deleteRedactionRule(id: string): Promise<boolean> {
+    const ruleIndex = this.rules.findIndex(r => r.id === id);
+    if (ruleIndex === -1) return false;
+
+    this.rules.splice(ruleIndex, 1);
+    return true;
+  }
 }
