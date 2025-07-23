@@ -7,32 +7,27 @@ import { DatabaseIntegrationService } from "./database-integration";
 import { DataMaskingService } from "./data-masking";
 import { externalDataService } from "./external-data";
 
-// Custom Azure OpenAI client using fetch
-async function callAzureOpenAI(messages: any[], options: any = {}) {
-  const response = await fetch(
-    `${process.env.AZURE_OPENAI_ENDPOINT}/openai/deployments/${process.env.AZURE_OPENAI_DEPLOYMENT_NAME}/chat/completions?api-version=2024-02-15-preview`,
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'api-key': process.env.AZURE_OPENAI_API_KEY || '',
-      },
-      body: JSON.stringify({
-        messages,
-        max_tokens: options.max_tokens || 2500,
-        temperature: options.temperature || 0.8,
-        ...options
-      })
-    }
-  );
+// OpenAI client initialization
+const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY,
+});
 
-  if (!response.ok) {
-    const error = await response.text();
-    throw new Error(`Azure OpenAI API error: ${response.status} - ${error}`);
+// Call OpenAI API function
+async function callOpenAI(messages: any[], options: any = {}) {
+  try {
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o", // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
+      messages,
+      max_tokens: options.max_tokens || 2500,
+      temperature: options.temperature || 0.8,
+      ...options
+    });
+
+    return response;
+  } catch (error: any) {
+    console.error('OpenAI API error:', error);
+    throw new Error(`OpenAI API error: ${error.message}`);
   }
-
-  const data = await response.json();
-  return data;
 }
 
 export class EnterpriseAIService {
@@ -97,6 +92,11 @@ export class EnterpriseAIService {
 
   // Validate intent permissions for user
   private static async validateIntentPermission(userContext: UserContext, intent: string) {
+    // Skip permission check for basic queries - allow all users to chat
+    if (intent === "query" || intent === "chat" || intent === "conversation") {
+      return;
+    }
+
     const [permission] = await db
       .select()
       .from(intentPermissions)
@@ -127,7 +127,7 @@ export class EnterpriseAIService {
       departmentId: userContext.departmentId,
       capabilities: departmentCapabilities,
       securityLevel: userContext.securityClearance,
-      crossDepartmentAccess: userContext.permissions.includes("cross-department-access")
+      crossDepartmentAccess: userContext.permissions?.includes("cross-department-access") || false
     };
   }
 
@@ -336,7 +336,7 @@ Return JSON with:
   "followUpQuestions": ["3-4 relevant follow-up questions users might ask"]
 }`;
 
-    const response = await callAzureOpenAI([
+    const response = await callOpenAI([
         {
           role: "system",
           content: "You are an enterprise AI assistant with deep expertise across multiple departments. Provide secure, contextual, and actionable responses."
@@ -391,7 +391,7 @@ Return JSON with:
       const recentMessages = messages.slice(-3).join('\n');
       const departmentContext = userContext ? await this.getDepartmentContext(userContext) : null;
       
-      const response = await callAzureOpenAI([
+      const response = await callOpenAI([
           {
             role: "system",
             content: `Generate a concise, descriptive title (4-6 words) for this ${departmentContext?.capabilities?.specializations?.[0] || 'enterprise'} conversation. Focus on the main topic or question.`

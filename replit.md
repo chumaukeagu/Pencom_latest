@@ -11,6 +11,14 @@ Preferred communication style: Simple, everyday language.
 ## Recent Changes
 
 **July 23, 2025:**
+- **Fixed critical chatbot response issue:**
+  - Resolved permission validation errors in enterprise AI service that were blocking basic chat queries
+  - Replaced Azure OpenAI implementation with regular OpenAI API using provided OPENAI_API_KEY
+  - Fixed undefined permissions property access that was causing system crashes
+  - Modified intent authorization to allow basic chat queries for all users
+  - Chat interface now responds correctly to user queries with comprehensive, structured answers
+  - AI responses include relevant policies, suggested actions, security warnings, and follow-up questions
+  - Successfully tested with API calls confirming ~4 second response time and proper JSON formatting
 - **Completed comprehensive AI-powered redaction system with 9 major features:**
   - Created RedactionAIService with advanced PII/PHI detection using NER models and regex patterns
   - Implemented custom redaction rules engine with priority-based rule application
