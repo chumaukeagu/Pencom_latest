@@ -364,17 +364,36 @@ export class IntegrationService {
       .from(integrations)
       .orderBy(integrations.name);
 
-    return integrationsResult.map(integration => ({
-      id: integration.id,
-      name: integration.name,
-      type: integration.type as any,
-      endpoint: integration.endpoint,
-      authType: integration.authType as any,
-      configuration: JSON.parse(integration.configuration),
-      isActive: integration.isActive,
-      webhookUrl: integration.webhookUrl,
-      rateLimits: integration.rateLimits ? JSON.parse(integration.rateLimits) : undefined
-    }));
+    return integrationsResult.map(integration => {
+      let configuration = {};
+      let rateLimits = undefined;
+      
+      try {
+        configuration = integration.configuration ? JSON.parse(integration.configuration) : {};
+      } catch (e) {
+        console.warn(`Failed to parse configuration for integration ${integration.id}:`, e);
+        configuration = {};
+      }
+      
+      try {
+        rateLimits = integration.rateLimits ? JSON.parse(integration.rateLimits) : undefined;
+      } catch (e) {
+        console.warn(`Failed to parse rateLimits for integration ${integration.id}:`, e);
+        rateLimits = undefined;
+      }
+      
+      return {
+        id: integration.id,
+        name: integration.name,
+        type: integration.type as any,
+        endpoint: integration.endpoint,
+        authType: integration.authType as any,
+        configuration,
+        isActive: integration.isActive,
+        webhookUrl: integration.webhookUrl,
+        rateLimits
+      };
+    });
   }
 
   // Test integration connection
