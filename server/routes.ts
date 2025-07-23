@@ -31,7 +31,9 @@ import { dataIntegrationRouter } from "./routes/data-integration";
 import { documentSummarizationRouter } from "./routes/document-summarization";
 import intentAuthorizationRoutes from "./routes/intent-authorization";
 import advancedUploadRoutes from "./routes/advanced-upload";
+import redactionRoutes from "./routes/redaction";
 import { adminOnlyMiddleware, managerOrAdminMiddleware, AuthenticatedRequest } from "./middleware/admin-only";
+
 
 const upload = multer({ 
   storage: multer.memoryStorage(),
@@ -418,6 +420,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.use("/api/document-summarization", documentSummarizationRouter); // Available to all authenticated users
   app.use("/api/intent-authorization", adminOnlyMiddleware, intentAuthorizationRoutes); // ADMIN ONLY - Core Security
   app.use("/api/advanced-upload", advancedUploadRoutes); // Manager/Admin Only - Advanced File Processing
+  app.use("/api/redaction", adminOnlyMiddleware, redactionRoutes); // ADMIN ONLY - AI Redaction System
 
   const httpServer = createServer(app);
   return httpServer;

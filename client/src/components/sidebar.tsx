@@ -35,7 +35,8 @@ import {
   Brain,
   Sparkles,
   BookOpen,
-  Layers
+  Layers,
+  Lock
 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -407,6 +408,18 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
               >
                 <Shield className="h-5 w-5 transition-transform group-hover:scale-110" />
                 <span>Security Settings</span>
+                <Badge variant="destructive" className="ml-auto text-xs">ADMIN</Badge>
+              </Link>
+            )}
+
+            {permissions.canAccessSecurity && (
+              <Link 
+                href="/redaction-management"
+                className="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-300 text-muted-foreground hover:glass-morphism hover:text-foreground group hover-lift"
+                onClick={onMobileClose}
+              >
+                <Lock className="h-5 w-5 transition-transform group-hover:scale-110" />
+                <span>AI Redaction</span>
                 <Badge variant="destructive" className="ml-auto text-xs">ADMIN</Badge>
               </Link>
             )}

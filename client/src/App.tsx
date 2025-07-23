@@ -19,6 +19,7 @@ import DataIntegrationManagement from "@/pages/data-integration-management";
 import DocumentSummarization from "@/pages/document-summarization";
 import IntentAuthorization from "@/pages/intent-authorization";
 import AdvancedUpload from "@/pages/advanced-upload";
+import RedactionManagement from "@/pages/redaction-management";
 import AuthPage from "@/pages/auth";
 import NotFound from "@/pages/not-found";
 import { AuthProvider } from "@/hooks/use-auth";
@@ -138,6 +139,17 @@ function Router() {
             fallbackDescription="Advanced file processing and upload capabilities require manager or administrator-level access."
           >
             <AdvancedUpload />
+          </RoleRestrictedRoute>
+        </ProtectedRoute>
+      } />
+      <Route path="/redaction-management" component={() => 
+        <ProtectedRoute>
+          <RoleRestrictedRoute 
+            requiredPermission="canAccessSecurity"
+            fallbackTitle="Administrator Access Required"
+            fallbackDescription="AI Redaction Management requires administrator access due to sensitive data handling and security implications."
+          >
+            <RedactionManagement />
           </RoleRestrictedRoute>
         </ProtectedRoute>
       } />
