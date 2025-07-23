@@ -18,6 +18,7 @@ import ReportsManagement from "@/pages/reports-management";
 import DataIntegrationManagement from "@/pages/data-integration-management";
 import DocumentSummarization from "@/pages/document-summarization";
 import IntentAuthorization from "@/pages/intent-authorization";
+import AdvancedUpload from "@/pages/advanced-upload";
 import AuthPage from "@/pages/auth";
 import NotFound from "@/pages/not-found";
 import { AuthProvider } from "@/hooks/use-auth";
@@ -129,6 +130,17 @@ function Router() {
         </ProtectedRoute>
       } />
       <Route path="/document-summarization" component={() => <ProtectedRoute><DocumentSummarization /></ProtectedRoute>} />
+      <Route path="/advanced-upload" component={() => 
+        <ProtectedRoute>
+          <RoleRestrictedRoute 
+            requiredPermission="canUploadDocuments"
+            fallbackTitle="Manager Access Required"
+            fallbackDescription="Advanced file processing and upload capabilities require manager or administrator-level access."
+          >
+            <AdvancedUpload />
+          </RoleRestrictedRoute>
+        </ProtectedRoute>
+      } />
       <Route path="/intent-authorization" component={() => 
         <ProtectedRoute>
           <RoleRestrictedRoute 

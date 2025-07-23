@@ -34,7 +34,8 @@ import {
   GitMerge,
   Brain,
   Sparkles,
-  BookOpen
+  BookOpen,
+  Layers
 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -345,6 +346,18 @@ export default function Sidebar({ currentConversationId, onMobileClose }: Sideba
             <HelpCircle className="h-5 w-5 transition-transform group-hover:scale-110" />
             <span>FAQ</span>
           </Link>
+
+          {permissions.canUploadDocuments && (
+            <Link 
+              href="/advanced-upload"
+              className="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-300 text-muted-foreground hover:glass-morphism hover:text-foreground group hover-lift"
+              onClick={onMobileClose}
+            >
+              <Layers className="h-5 w-5 transition-transform group-hover:scale-110" />
+              <span>Advanced Upload</span>
+              <Badge variant="secondary" className="ml-auto text-xs">NEW</Badge>
+            </Link>
+          )}
         
           {/* Enterprise Features */}
           <div className="mt-6 pt-4 border-t border-white/10">

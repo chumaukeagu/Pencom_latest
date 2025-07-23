@@ -30,6 +30,7 @@ import { reportsRouter } from "./routes/reports";
 import { dataIntegrationRouter } from "./routes/data-integration";
 import { documentSummarizationRouter } from "./routes/document-summarization";
 import intentAuthorizationRoutes from "./routes/intent-authorization";
+import advancedUploadRoutes from "./routes/advanced-upload";
 import { adminOnlyMiddleware, managerOrAdminMiddleware, AuthenticatedRequest } from "./middleware/admin-only";
 
 const upload = multer({ 
@@ -416,6 +417,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.use("/api/data-integration", adminOnlyMiddleware, dataIntegrationRouter); // ADMIN ONLY - Database Access
   app.use("/api/document-summarization", documentSummarizationRouter); // Available to all authenticated users
   app.use("/api/intent-authorization", adminOnlyMiddleware, intentAuthorizationRoutes); // ADMIN ONLY - Core Security
+  app.use("/api/advanced-upload", advancedUploadRoutes); // Manager/Admin Only - Advanced File Processing
 
   const httpServer = createServer(app);
   return httpServer;
