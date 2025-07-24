@@ -545,8 +545,26 @@ export class DatabaseStorage implements IStorage {
       // Simulate connection delay
       await new Promise(resolve => setTimeout(resolve, 800));
 
-      console.log("Returning preview data:", JSON.stringify(previewData, null, 2));
-      return previewData;
+      console.log("About to return preview data. Tables count:", previewData.tables.length);
+      console.log("Total records:", previewData.totalRecords);
+      
+      // Create a simple, clean object to ensure proper serialization
+      const cleanData = {
+        databaseName: previewData.databaseName,
+        databaseType: previewData.databaseType,
+        totalRecords: previewData.totalRecords,
+        sampleSize: previewData.sampleSize,
+        tables: previewData.tables.map(table => ({
+          name: table.name,
+          description: table.description,
+          recordCount: table.recordCount,
+          columns: [...table.columns],
+          sampleData: table.sampleData.slice(0, 3) // Limit to 3 records to prevent serialization issues
+        }))
+      };
+      
+      console.log("Returning clean data with", cleanData.tables.length, "tables");
+      return cleanData;
 
     } catch (error) {
       throw new Error(error instanceof Error ? error.message : "Failed to preview database content");

@@ -135,8 +135,10 @@ export default function DatabaseSources() {
 
   // Preview database content mutation
   const previewDataMutation = useMutation({
-    mutationFn: async (sourceId: number) =>
-      apiRequest("POST", `/api/database-sources/${sourceId}/preview`),
+    mutationFn: async (sourceId: number) => {
+      const response = await apiRequest("POST", `/api/database-sources/${sourceId}/preview`);
+      return response.json();
+    },
     onSuccess: (result: any, sourceId: number) => {
       console.log("Preview data received:", result);
       console.log("Preview data type:", typeof result);
