@@ -138,10 +138,12 @@ export default function DatabaseSources() {
     mutationFn: async (sourceId: number) =>
       apiRequest("POST", `/api/database-sources/${sourceId}/preview`),
     onSuccess: (result: any, sourceId: number) => {
+      console.log("Preview data received:", result);
       const sourceName = databaseSources.find(s => s.id === sourceId)?.name || "Database";
       setPreviewData(result);
       setShowPreviewDialog(true);
       setPreviewingData(null);
+      console.log("Dialog should be shown now, showPreviewDialog:", true);
       toast({
         title: "Data preview loaded",
         description: `Successfully loaded sample data from ${sourceName}`
@@ -159,8 +161,31 @@ export default function DatabaseSources() {
   });
 
   const handlePreviewData = (sourceId: number) => {
+    console.log("Starting preview for source:", sourceId);
     setPreviewingData(sourceId);
     previewDataMutation.mutate(sourceId);
+  };
+
+  // Debug function to test dialog
+  const testDialog = () => {
+    console.log("Testing dialog - setting showPreviewDialog to true");
+    setShowPreviewDialog(true);
+    setPreviewData({
+      databaseName: "Test Database",
+      databaseType: "postgresql",
+      totalRecords: 10,
+      sampleSize: 5,
+      tables: [{
+        name: "test_table",
+        description: "Test table for debugging",
+        recordCount: 5,
+        columns: ["id", "name", "email"],
+        sampleData: [
+          { id: 1, name: "Test User", email: "test@example.com" },
+          { id: 2, name: "Another User", email: "another@example.com" }
+        ]
+      }]
+    });
   };
 
   const filteredSources = databaseSources.filter(source => {
@@ -220,10 +245,15 @@ export default function DatabaseSources() {
                     Manage and monitor enterprise database connections
                   </p>
                 </div>
-                <Button onClick={() => setShowAddDialog(true)}>
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Database
-                </Button>
+                <div className="flex gap-2">
+                  <Button onClick={() => setShowAddDialog(true)}>
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Database
+                  </Button>
+                  <Button onClick={testDialog} variant="outline">
+                    Test Dialog
+                  </Button>
+                </div>
               </div>
             </div>
           </div>
@@ -422,109 +452,6 @@ export default function DatabaseSources() {
             </div>
           </div>
 
-          {/* Database Preview Dialog */}
-          <Dialog open={showPreviewDialog} onOpenChange={setShowPreviewDialog}>
-            <DialogContent className="max-w-4xl max-h-[80vh] overflow-hidden">
-              <DialogHeader>
-                <DialogTitle className="flex items-center">
-                  <Table className="h-5 w-5 mr-2" />
-                  Database Preview
-                </DialogTitle>
-                <DialogDescription>
-                  Sample data from the connected database source
-                </DialogDescription>
-              </DialogHeader>
-              
-              <div className="flex-1 overflow-auto">
-                {previewData ? (
-                  <div className="space-y-4">
-                    {/* Database Info */}
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 bg-gray-50 rounded-lg">
-                      <div>
-                        <p className="text-sm font-medium text-gray-600">Database</p>
-                        <p className="text-lg font-semibold">{previewData.databaseName}</p>
-                      </div>
-                      <div>
-                        <p className="text-sm font-medium text-gray-600">Tables</p>
-                        <p className="text-lg font-semibold">{previewData.tables?.length || 0}</p>
-                      </div>
-                      <div>
-                        <p className="text-sm font-medium text-gray-600">Total Records</p>
-                        <p className="text-lg font-semibold">{previewData.totalRecords || 0}</p>
-                      </div>
-                      <div>
-                        <p className="text-sm font-medium text-gray-600">Sample Size</p>
-                        <p className="text-lg font-semibold">{previewData.sampleSize || 0}</p>
-                      </div>
-                    </div>
-
-                    {/* Sample Data Tables */}
-                    {previewData.tables?.map((table: any, index: number) => (
-                      <div key={index} className="border rounded-lg">
-                        <div className="p-4 border-b bg-gray-50">
-                          <h3 className="font-semibold flex items-center">
-                            <Database className="h-4 w-4 mr-2" />
-                            {table.name}
-                            <Badge variant="outline" className="ml-2">{table.recordCount} records</Badge>
-                          </h3>
-                          <p className="text-sm text-gray-600 mt-1">{table.description}</p>
-                        </div>
-                        
-                        {table.sampleData?.length > 0 ? (
-                          <div className="overflow-x-auto">
-                            <table className="w-full text-sm">
-                              <thead className="bg-gray-50">
-                                <tr>
-                                  {table.columns?.map((column: string, colIndex: number) => (
-                                    <th key={colIndex} className="px-4 py-2 text-left font-medium text-gray-600 border-b">
-                                      {column}
-                                    </th>
-                                  ))}
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {table.sampleData.slice(0, 5).map((row: any, rowIndex: number) => (
-                                  <tr key={rowIndex} className="border-b hover:bg-gray-50">
-                                    {table.columns?.map((column: string, colIndex: number) => (
-                                      <td key={colIndex} className="px-4 py-2 text-gray-700">
-                                        {row[column] !== null && row[column] !== undefined 
-                                          ? String(row[column]).length > 50 
-                                            ? String(row[column]).substring(0, 50) + "..." 
-                                            : String(row[column])
-                                          : "NULL"
-                                        }
-                                      </td>
-                                    ))}
-                                  </tr>
-                                ))}
-                              </tbody>
-                            </table>
-                          </div>
-                        ) : (
-                          <div className="p-4 text-center text-gray-500">
-                            No sample data available
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="flex items-center justify-center h-32">
-                    <div className="text-center">
-                      <Database className="h-8 w-8 mx-auto text-gray-400 mb-2" />
-                      <p className="text-gray-500">No preview data available</p>
-                    </div>
-                  </div>
-                )}
-              </div>
-              
-              <DialogFooter>
-                <Button variant="outline" onClick={() => setShowPreviewDialog(false)}>
-                  Close
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
         </div>
 
         {/* Mobile Overlay */}
@@ -536,6 +463,110 @@ export default function DatabaseSources() {
         )}
       </div>
       <Footer />
+
+      {/* Database Preview Dialog */}
+      <Dialog open={showPreviewDialog} onOpenChange={setShowPreviewDialog}>
+        <DialogContent className="max-w-4xl max-h-[80vh] overflow-hidden">
+          <DialogHeader>
+            <DialogTitle className="flex items-center">
+              <Table className="h-5 w-5 mr-2" />
+              Database Preview
+            </DialogTitle>
+            <DialogDescription>
+              Sample data from the connected database source
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="flex-1 overflow-auto">
+            {previewData ? (
+              <div className="space-y-4">
+                {/* Database Info */}
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 bg-gray-50 rounded-lg">
+                  <div>
+                    <p className="text-sm font-medium text-gray-600">Database</p>
+                    <p className="text-lg font-semibold">{previewData.databaseName}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-gray-600">Tables</p>
+                    <p className="text-lg font-semibold">{previewData.tables?.length || 0}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-gray-600">Total Records</p>
+                    <p className="text-lg font-semibold">{previewData.totalRecords || 0}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-gray-600">Sample Size</p>
+                    <p className="text-lg font-semibold">{previewData.sampleSize || 0}</p>
+                  </div>
+                </div>
+
+                {/* Sample Data Tables */}
+                {previewData.tables?.map((table: any, index: number) => (
+                  <div key={index} className="border rounded-lg">
+                    <div className="p-4 border-b bg-gray-50">
+                      <h3 className="font-semibold flex items-center">
+                        <Database className="h-4 w-4 mr-2" />
+                        {table.name}
+                        <Badge variant="outline" className="ml-2">{table.recordCount} records</Badge>
+                      </h3>
+                      <p className="text-sm text-gray-600 mt-1">{table.description}</p>
+                    </div>
+                    
+                    {table.sampleData?.length > 0 ? (
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-sm">
+                          <thead className="bg-gray-50">
+                            <tr>
+                              {table.columns?.map((column: string, colIndex: number) => (
+                                <th key={colIndex} className="px-4 py-2 text-left font-medium text-gray-600 border-b">
+                                  {column}
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {table.sampleData.slice(0, 5).map((row: any, rowIndex: number) => (
+                              <tr key={rowIndex} className="border-b hover:bg-gray-50">
+                                {table.columns?.map((column: string, colIndex: number) => (
+                                  <td key={colIndex} className="px-4 py-2 text-gray-700">
+                                    {row[column] !== null && row[column] !== undefined 
+                                      ? String(row[column]).length > 50 
+                                        ? String(row[column]).substring(0, 50) + "..." 
+                                        : String(row[column])
+                                      : "NULL"
+                                    }
+                                  </td>
+                                ))}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    ) : (
+                      <div className="p-4 text-center text-gray-500">
+                        No sample data available
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="flex items-center justify-center h-32">
+                <div className="text-center">
+                  <Database className="h-8 w-8 mx-auto text-gray-400 mb-2" />
+                  <p className="text-gray-500">No preview data available</p>
+                </div>
+              </div>
+            )}
+          </div>
+          
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowPreviewDialog(false)}>
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Add Database Dialog */}
       <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>

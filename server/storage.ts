@@ -560,6 +560,7 @@ export class DatabaseStorage implements IStorage {
       // Simulate connection delay
       await new Promise(resolve => setTimeout(resolve, 800));
 
+      console.log("Returning preview data:", JSON.stringify(previewData, null, 2));
       return previewData;
 
     } catch (error) {
