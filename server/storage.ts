@@ -155,7 +155,7 @@ export class DatabaseStorage implements IStorage {
   async deleteConversation(id: number): Promise<boolean> {
     await db.delete(messages).where(eq(messages.conversationId, id));
     const result = await db.delete(conversations).where(eq(conversations.id, id));
-    return result.rowCount > 0;
+    return (result.rowCount || 0) > 0;
   }
 
   // Messages
@@ -179,7 +179,7 @@ export class DatabaseStorage implements IStorage {
     const result = await db
       .delete(messages)
       .where(eq(messages.conversationId, conversationId));
-    return result.rowCount > 0;
+    return (result.rowCount || 0) > 0;
   }
 
   // Policies
@@ -256,7 +256,7 @@ export class DatabaseStorage implements IStorage {
 
   async deletePolicy(id: number): Promise<boolean> {
     const result = await db.delete(policies).where(eq(policies.id, id));
-    return result.rowCount > 0;
+    return (result.rowCount || 0) > 0;
   }
 
   // Departments
@@ -342,7 +342,7 @@ export class DatabaseStorage implements IStorage {
             eq(databaseSources.isActive, true),
             or(
               eq(databaseSources.departmentId, departmentId),
-              eq(databaseSources.departmentId, null)
+              databaseSources.departmentId.isNull()
             )
           )
         )
@@ -383,7 +383,7 @@ export class DatabaseStorage implements IStorage {
             eq(externalSources.isActive, true),
             or(
               eq(externalSources.departmentId, departmentId),
-              eq(externalSources.departmentId, null)
+              externalSources.departmentId.isNull()
             )
           )
         )
@@ -416,7 +416,7 @@ export class DatabaseStorage implements IStorage {
 
   async deleteExternalSource(id: string): Promise<boolean> {
     const result = await db.delete(externalSources).where(eq(externalSources.id, id));
-    return result.rowCount > 0;
+    return (result.rowCount || 0) > 0;
   }
 
   // Intent Permissions

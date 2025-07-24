@@ -1,11 +1,15 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { 
   Database, 
   Settings, 
@@ -20,104 +24,109 @@ import {
 import SimpleSidebar from "@/components/simple-sidebar";
 import Footer from "@/components/footer";
 import { useIsMobile } from "@/hooks/use-mobile";
-import type { Department } from "@shared/schema";
+import { useToast } from "@/hooks/use-toast";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { apiRequest } from "@/lib/queryClient";
+import type { Department, DatabaseSource, InsertDatabaseSource } from "@shared/schema";
 
-// Mock database connection data for demonstration
-const mockDatabaseSources = [
-  {
-    id: 1,
-    name: "Employee Database",
-    type: "PostgreSQL",
-    department: "HR",
-    status: "connected",
-    lastSync: "2025-01-18T10:30:00Z",
-    recordCount: 1250,
-    description: "Employee records, payroll, and benefits data"
-  },
-  {
-    id: 2,
-    name: "Financial Systems",
-    type: "Oracle",
-    department: "Finance",
-    status: "connected",
-    lastSync: "2025-01-18T09:45:00Z",
-    recordCount: 5420,
-    description: "Financial transactions, budgets, and accounting data"
-  },
-  {
-    id: 3,
-    name: "IT Asset Management",
-    type: "MySQL",
-    department: "IT",
-    status: "connected",
-    lastSync: "2025-01-18T11:15:00Z",
-    recordCount: 890,
-    description: "Hardware inventory, software licenses, and IT assets"
-  },
-  {
-    id: 4,
-    name: "Legal Document Store",
-    type: "MongoDB",
-    department: "Legal",
-    status: "maintenance",
-    lastSync: "2025-01-17T16:20:00Z",
-    recordCount: 340,
-    description: "Legal documents, contracts, and compliance records"
-  },
-  {
-    id: 5,
-    name: "Operations Dashboard",
-    type: "SQL Server",
-    department: "Operations",
-    status: "connected",
-    lastSync: "2025-01-18T10:00:00Z",
-    recordCount: 2100,
-    description: "Operational metrics, performance data, and analytics"
-  }
-];
+// Form validation schema for adding database sources
+const addDatabaseSourceSchema = z.object({
+  name: z.string().min(1, "Name is required").max(100, "Name must be less than 100 characters"),
+  description: z.string().optional(),
+  connectionString: z.string().min(1, "Connection string is required"),
+  databaseType: z.enum(["postgresql", "mysql", "oracle", "sqlserver", "mongodb"], {
+    required_error: "Please select a database type",
+  }),
+  departmentId: z.number().nullable().optional(),
+  isActive: z.boolean().default(true),
+});
+
+type AddDatabaseSourceForm = z.infer<typeof addDatabaseSourceSchema>;
 
 export default function DatabaseSources() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedDepartment, setSelectedDepartment] = useState<string>("all");
   const [showMobileSidebar, setShowMobileSidebar] = useState(false);
+  const [showAddDialog, setShowAddDialog] = useState(false);
   const isMobile = useIsMobile();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
+  // Fetch departments
   const { data: departments = [] } = useQuery<Department[]>({
     queryKey: ["/api/departments"],
   });
 
-  const filteredSources = mockDatabaseSources.filter(source => {
+  // Fetch database sources
+  const { data: databaseSources = [], isLoading: sourcesLoading } = useQuery<DatabaseSource[]>({
+    queryKey: ["/api/database-sources"],
+  });
+
+  // Form for adding new database source
+  const form = useForm<AddDatabaseSourceForm>({
+    resolver: zodResolver(addDatabaseSourceSchema),
+    defaultValues: {
+      name: "",
+      description: "",
+      connectionString: "",
+      databaseType: "postgresql",
+      departmentId: null,
+      isActive: true,
+    },
+  });
+
+  // Add database source mutation
+  const addDatabaseSourceMutation = useMutation({
+    mutationFn: async (data: AddDatabaseSourceForm) =>
+      apiRequest("POST", "/api/database-sources", data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/database-sources"] });
+      setShowAddDialog(false);
+      form.reset();
+      toast({
+        title: "Database source added",
+        description: "The database source has been successfully added.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to add database source",
+        description: error.message || "An error occurred while adding the database source.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const filteredSources = databaseSources.filter(source => {
     const matchesSearch = source.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         source.description.toLowerCase().includes(searchQuery.toLowerCase());
+                         (source.description && source.description.toLowerCase().includes(searchQuery.toLowerCase()));
     const matchesDepartment = selectedDepartment === "all" || 
-                             source.department === departments.find(d => d.id.toString() === selectedDepartment)?.name;
+                             source.departmentId?.toString() === selectedDepartment;
     return matchesSearch && matchesDepartment;
   });
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "connected": return "bg-green-100 text-green-800";
-      case "maintenance": return "bg-yellow-100 text-yellow-800";
-      case "error": return "bg-red-100 text-red-800";
-      default: return "bg-gray-100 text-gray-800";
-    }
+  const getStatusColor = (isActive: boolean) => {
+    return isActive ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800";
   };
 
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case "connected": return <CheckCircle className="h-4 w-4 text-green-600" />;
-      case "maintenance": return <AlertCircle className="h-4 w-4 text-yellow-600" />;
-      case "error": return <AlertCircle className="h-4 w-4 text-red-600" />;
-      default: return <Database className="h-4 w-4 text-gray-600" />;
-    }
+  const getStatusIcon = (isActive: boolean) => {
+    return isActive ? <CheckCircle className="h-4 w-4 text-green-600" /> : <AlertCircle className="h-4 w-4 text-gray-600" />;
+  };
+
+  const getDepartmentName = (departmentId: number | null) => {
+    if (!departmentId) return "Global";
+    const department = departments.find(d => d.id === departmentId);
+    return department?.name || "Unknown";
+  };
+
+  const onSubmit = (data: AddDatabaseSourceForm) => {
+    addDatabaseSourceMutation.mutate(data);
   };
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleString();
-  };
-
-  const formatNumber = (num: number) => {
-    return num.toLocaleString();
   };
 
   return (
@@ -147,7 +156,7 @@ export default function DatabaseSources() {
                     Manage and monitor enterprise database connections
                   </p>
                 </div>
-                <Button>
+                <Button onClick={() => setShowAddDialog(true)}>
                   <Plus className="h-4 w-4 mr-2" />
                   Add Database
                 </Button>
@@ -198,7 +207,7 @@ export default function DatabaseSources() {
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="text-sm font-medium text-gray-600">Total Sources</p>
-                        <p className="text-2xl font-bold">{mockDatabaseSources.length}</p>
+                        <p className="text-2xl font-bold">{databaseSources.length}</p>
                       </div>
                       <Server className="h-8 w-8 text-blue-500" />
                     </div>
@@ -210,7 +219,7 @@ export default function DatabaseSources() {
                       <div>
                         <p className="text-sm font-medium text-gray-600">Connected</p>
                         <p className="text-2xl font-bold text-green-600">
-                          {mockDatabaseSources.filter(s => s.status === 'connected').length}
+                          {databaseSources.filter(s => s.isActive).length}
                         </p>
                       </div>
                       <CheckCircle className="h-8 w-8 text-green-500" />
@@ -221,9 +230,9 @@ export default function DatabaseSources() {
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-sm font-medium text-gray-600">Total Records</p>
+                        <p className="text-sm font-medium text-gray-600">Active Sources</p>
                         <p className="text-2xl font-bold">
-                          {formatNumber(mockDatabaseSources.reduce((sum, s) => sum + s.recordCount, 0))}
+                          {databaseSources.filter(s => s.isActive).length}
                         </p>
                       </div>
                       <Database className="h-8 w-8 text-purple-500" />
@@ -257,27 +266,27 @@ export default function DatabaseSources() {
                             </div>
                             <div>
                               <CardTitle className="text-lg">{source.name}</CardTitle>
-                              <CardDescription>{source.type} • {source.department}</CardDescription>
+                              <CardDescription>{source.databaseType} • {getDepartmentName(source.departmentId)}</CardDescription>
                             </div>
                           </div>
                           <div className="flex items-center space-x-2">
-                            {getStatusIcon(source.status)}
-                            <Badge className={getStatusColor(source.status)}>
-                              {source.status}
+                            {getStatusIcon(source.isActive)}
+                            <Badge className={getStatusColor(source.isActive)}>
+                              {source.isActive ? 'Active' : 'Inactive'}
                             </Badge>
                           </div>
                         </div>
                       </CardHeader>
                       <CardContent>
-                        <p className="text-sm text-gray-600 mb-4">{source.description}</p>
+                        <p className="text-sm text-gray-600 mb-4">{source.description || 'No description provided'}</p>
                         <div className="space-y-2">
                           <div className="flex justify-between text-sm">
-                            <span className="text-gray-500">Records:</span>
-                            <span className="font-medium">{formatNumber(source.recordCount)}</span>
+                            <span className="text-gray-500">Type:</span>
+                            <span className="font-medium capitalize">{source.databaseType}</span>
                           </div>
                           <div className="flex justify-between text-sm">
-                            <span className="text-gray-500">Last Sync:</span>
-                            <span className="font-medium">{formatDate(source.lastSync)}</span>
+                            <span className="text-gray-500">Created:</span>
+                            <span className="font-medium">{formatDate(source.createdAt?.toString() || new Date().toString())}</span>
                           </div>
                         </div>
                         <div className="flex justify-between items-center mt-4">
@@ -325,6 +334,135 @@ export default function DatabaseSources() {
         )}
       </div>
       <Footer />
+
+      {/* Add Database Dialog */}
+      <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Add Database Source</DialogTitle>
+            <DialogDescription>
+              Add a new database connection to your enterprise sources.
+            </DialogDescription>
+          </DialogHeader>
+
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <FormField
+                control={form.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Database Name</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Enter database name" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="databaseType"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Database Type</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select database type" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="postgresql">PostgreSQL</SelectItem>
+                        <SelectItem value="mysql">MySQL</SelectItem>
+                        <SelectItem value="oracle">Oracle</SelectItem>
+                        <SelectItem value="sqlserver">SQL Server</SelectItem>
+                        <SelectItem value="mongodb">MongoDB</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="connectionString"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Connection String</FormLabel>
+                    <FormControl>
+                      <Input 
+                        type="password" 
+                        placeholder="Enter connection string" 
+                        {...field} 
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="departmentId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Department (Optional)</FormLabel>
+                    <Select onValueChange={(value) => field.onChange(value === "null" ? null : parseInt(value))}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select department" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="null">Global Access</SelectItem>
+                        {departments.map((dept) => (
+                          <SelectItem key={dept.id} value={dept.id.toString()}>
+                            {dept.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Description (Optional)</FormLabel>
+                    <FormControl>
+                      <Textarea placeholder="Enter description" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setShowAddDialog(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={addDatabaseSourceMutation.isPending}>
+                  {addDatabaseSourceMutation.isPending ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current mr-2"></div>
+                      Adding...
+                    </>
+                  ) : (
+                    'Add Database'
+                  )}
+                </Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
