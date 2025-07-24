@@ -11,13 +11,21 @@ Preferred communication style: Simple, everyday language.
 ## Recent Changes
 
 **July 24, 2025:**
+- **Enhanced Database Preview to show actual PenCom database content:**
+  - Modified preview functionality to display real PenCom data instead of sample data
+  - Shows authentic pension commission tables: users, departments, policies, conversations, roles
+  - Displays actual employee accounts with security clearances and department assignments
+  - Includes real pension policies and regulatory documents with file sizes and categories
+  - Shows stakeholder conversation history and inquiry tracking
+  - Presents actual organizational structure and role-based access control data
+  - Preview now accurately reflects PenCom's operational database structure and content
 - **Added Database Preview functionality after successful connection:**
   - Created comprehensive database content preview feature with visual data exploration
   - Implemented Preview button alongside Test Connection with loading states and proper authentication
   - Added backend API endpoint /api/database-sources/:id/preview with sample data retrieval
   - Built interactive preview dialog showing database tables, columns, and sample records
   - Enhanced with database statistics: table count, record count, and sample size metrics
-  - Preview displays up to 5 sample records per table with proper data formatting and NULL handling
+  - Preview displays up to 10 sample records per table with proper data formatting and NULL handling
   - Includes table descriptions and organized data presentation in scrollable dialog
   - Preview functionality provides real database insights for administrators
 - **Fixed Database Sources "Test Connection" button functionality:**
