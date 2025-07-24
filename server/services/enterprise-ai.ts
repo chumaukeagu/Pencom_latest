@@ -256,14 +256,23 @@ export class EnterpriseAIService {
       const results = [];
       for (const source of sources) {
         try {
-          const safeQuery = DatabaseIntegrationService.generateSafeQuery(intent, "employees", {});
+          // Generate query based on the query content for PenCom data
+          const tableToQuery = this.determinePensionTable(query);
+          const safeQuery = DatabaseIntegrationService.generateSafeQuery(intent, tableToQuery, {});
           const result = await DatabaseIntegrationService.executeQuery(
             source.id,
             safeQuery,
             userContext,
             intent
           );
-          results.push(result);
+          
+          // Add source info to results
+          results.push({
+            source: source.name,
+            table: tableToQuery,
+            recordCount: result?.length || 0,
+            data: result || []
+          });
         } catch (error) {
           console.error(`Error querying source ${source.name}:`, error);
         }
@@ -280,10 +289,32 @@ export class EnterpriseAIService {
   private static requiresDatabaseAccess(query: string): boolean {
     const databaseKeywords = [
       'employee', 'staff', 'salary', 'payroll', 'budget', 'financial', 'report',
-      'data', 'records', 'database', 'query', 'search', 'find', 'show', 'list'
+      'data', 'records', 'database', 'query', 'search', 'find', 'show', 'list',
+      'contributor', 'pension', 'employer', 'pfa', 'pin', 'contribution', 'compliance',
+      'regulatory', 'fund', 'administrator', 'beneficiary', 'retirement'
     ];
 
     return databaseKeywords.some(keyword => query.toLowerCase().includes(keyword));
+  }
+
+  // Determine which pension table to query based on the question
+  private static determinePensionTable(query: string): string {
+    const lowerQuery = query.toLowerCase();
+    
+    if (lowerQuery.includes('contributor') || lowerQuery.includes('beneficiary') || lowerQuery.includes('pin')) {
+      return 'pension_contributors';
+    } else if (lowerQuery.includes('employer') || lowerQuery.includes('company')) {
+      return 'employers';
+    } else if (lowerQuery.includes('pfa') || lowerQuery.includes('fund administrator')) {
+      return 'pension_fund_administrators';
+    } else if (lowerQuery.includes('compliance') || lowerQuery.includes('report')) {
+      return 'compliance_reports';
+    } else if (lowerQuery.includes('regulatory') || lowerQuery.includes('transaction')) {
+      return 'regulatory_transactions';
+    }
+    
+    // Default to contributors table for general pension queries
+    return 'pension_contributors';
   }
 
   // Generate enhanced AI response with all context
