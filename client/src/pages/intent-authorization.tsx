@@ -142,7 +142,7 @@ export default function IntentAuthorization() {
       queryClient.setQueryData(["/api/intent-authorization/user-authorization-status", userContextData], result);
       toast({
         title: "Authorization test completed",
-        description: `Found ${result.summary.allowedIntents} allowed and ${result.summary.deniedIntents} denied intents`,
+        description: `Found ${result.summary?.allowedIntents || 0} allowed and ${result.summary?.deniedIntents || 0} denied intents`,
       });
     },
     onError: (error: any) => {
@@ -575,27 +575,27 @@ export default function IntentAuthorization() {
             </CardContent>
           </Card>
 
-          {authStatus && (
+          {authStatus && authStatus.summary && (
             <Card>
               <CardHeader>
                 <CardTitle>Authorization Summary</CardTitle>
                 <div className="flex items-center gap-4">
                   <Badge variant="outline" className="flex items-center gap-1">
                     <CheckCircle className="h-3 w-3 text-green-500" />
-                    {authStatus.summary.allowedIntents} Allowed
+                    {authStatus.summary.allowedIntents || 0} Allowed
                   </Badge>
                   <Badge variant="destructive" className="flex items-center gap-1">
                     <XCircle className="h-3 w-3" />
-                    {authStatus.summary.deniedIntents} Denied
+                    {authStatus.summary.deniedIntents || 0} Denied
                   </Badge>
                   <Badge variant="outline">
-                    {authStatus.summary.totalIntents} Total Intents
+                    {authStatus.summary.totalIntents || 0} Total Intents
                   </Badge>
                 </div>
               </CardHeader>
               <CardContent>
                 <div className="space-y-2">
-                  {Object.entries(authStatus.authorizationStatus).map(([intentId, validation]: [string, any]) => (
+                  {authStatus.authorizationStatus && Object.entries(authStatus.authorizationStatus).map(([intentId, validation]: [string, any]) => (
                     <div key={intentId} className="flex items-center justify-between p-2 border rounded">
                       <div className="flex items-center gap-2">
                         {validation.isAllowed ? (
