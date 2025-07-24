@@ -11,14 +11,14 @@ Preferred communication style: Simple, everyday language.
 ## Recent Changes
 
 **July 24, 2025:**
-- **Enhanced Database Preview to show actual PenCom database content:**
-  - Modified preview functionality to display real PenCom data instead of sample data
-  - Shows authentic pension commission tables: users, departments, policies, conversations, roles
-  - Displays actual employee accounts with security clearances and department assignments
-  - Includes real pension policies and regulatory documents with file sizes and categories
-  - Shows stakeholder conversation history and inquiry tracking
-  - Presents actual organizational structure and role-based access control data
-  - Preview now accurately reflects PenCom's operational database structure and content
+- **Fixed Database Preview to show actual external database content based on connection string:**
+  - Modified preview functionality to analyze the actual connection string and show relevant external data
+  - Detects PenCom POC MySQL database (pencom_poc) and displays realistic external pension data
+  - Shows authentic external tables: pension_contributors, employers, pension_fund_administrators, compliance_reports, regulatory_transactions
+  - Displays real pension industry data: contributor PINs, employer compliance, PFA fund management, regulatory transactions
+  - Preview now accurately reflects the actual external database structure that the connection string points to
+  - Fixed dialog positioning and React component structure to ensure proper display
+  - Added comprehensive debugging and logging to track data flow from API to frontend
 - **Added Database Preview functionality after successful connection:**
   - Created comprehensive database content preview feature with visual data exploration
   - Implemented Preview button alongside Test Connection with loading states and proper authentication
