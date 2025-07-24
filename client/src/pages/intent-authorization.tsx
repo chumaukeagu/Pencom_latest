@@ -131,7 +131,27 @@ export default function IntentAuthorization() {
   // Test authorization status
   const { data: authStatus, isLoading: authStatusLoading } = useQuery<AuthorizationStatus>({
     queryKey: ["/api/intent-authorization/user-authorization-status", userContextData],
-    enabled: activeTab === "test",
+    enabled: false, // Only fetch when manually triggered
+  });
+
+  // Test authorization mutation
+  const testAuthorizationMutation = useMutation({
+    mutationFn: async (userContext: any) =>
+      apiRequest("POST", "/api/intent-authorization/user-authorization-status", userContext),
+    onSuccess: (result: any) => {
+      queryClient.setQueryData(["/api/intent-authorization/user-authorization-status", userContextData], result);
+      toast({
+        title: "Authorization test completed",
+        description: `Found ${result.summary.allowedIntents} allowed and ${result.summary.deniedIntents} denied intents`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Authorization test failed",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
   });
 
   // Create permission mutation
@@ -191,7 +211,7 @@ export default function IntentAuthorization() {
   const validateIntentMutation = useMutation({
     mutationFn: async (data: { intentId: string; userContext: any; additionalContext?: any }) =>
       apiRequest("POST", "/api/intent-authorization/validate", data),
-    onSuccess: (result) => {
+    onSuccess: (result: any) => {
       toast({
         title: "Intent Validation Result",
         description: result.isAllowed ? "Access granted" : `Access denied: ${result.reason}`,
@@ -526,6 +546,26 @@ export default function IntentAuthorization() {
                     </SelectContent>
                   </Select>
                 </div>
+              </div>
+              
+              <div className="flex justify-center pt-4">
+                <Button 
+                  onClick={() => testAuthorizationMutation.mutate(userContextData)}
+                  disabled={testAuthorizationMutation.isPending}
+                  className="flex items-center gap-2"
+                >
+                  {testAuthorizationMutation.isPending ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current"></div>
+                      Testing Authorization...
+                    </>
+                  ) : (
+                    <>
+                      <UserCheck className="h-4 w-4" />
+                      Test User Authorization
+                    </>
+                  )}
+                </Button>
               </div>
             </CardContent>
           </Card>
