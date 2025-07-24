@@ -372,7 +372,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Invalid source ID" });
       }
 
+      console.log("API route: Getting preview for source ID:", sourceId);
       const result = await storage.previewDatabaseContent(sourceId);
+      console.log("API route: Sending result to frontend:", result ? "Data found" : "No data");
       res.json(result);
     } catch (error) {
       console.error("Database preview error:", error);

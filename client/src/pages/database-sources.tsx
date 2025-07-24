@@ -139,6 +139,10 @@ export default function DatabaseSources() {
       apiRequest("POST", `/api/database-sources/${sourceId}/preview`),
     onSuccess: (result: any, sourceId: number) => {
       console.log("Preview data received:", result);
+      console.log("Preview data type:", typeof result);
+      console.log("Preview data keys:", Object.keys(result || {}));
+      console.log("Preview data tables:", result?.tables?.length || 0);
+      
       const sourceName = databaseSources.find(s => s.id === sourceId)?.name || "Database";
       setPreviewData(result);
       setShowPreviewDialog(true);
