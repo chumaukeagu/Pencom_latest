@@ -242,8 +242,11 @@ export class EnterpriseAIService {
     try {
       // Check if query requires database access
       if (!this.requiresDatabaseAccess(query)) {
+        console.log("Query does not require database access:", query);
         return [];
       }
+      
+      console.log("Database access required for query:", query);
 
       // Get available database sources
       const sources = await DatabaseIntegrationService.getAvailableSources(userContext);
