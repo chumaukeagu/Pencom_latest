@@ -17,7 +17,7 @@ import {
   Key,
   Server
 } from "lucide-react";
-import Sidebar from "@/components/sidebar";
+import SimpleSidebar from "@/components/simple-sidebar";
 import Footer from "@/components/footer";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { Department } from "@shared/schema";
@@ -121,18 +121,15 @@ export default function DatabaseSources() {
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-background">
+    <div className="flex flex-col min-h-screen bg-white">
       <div className="flex flex-1 overflow-hidden">
         {/* Sidebar */}
         <div className={`
           ${isMobile ? 'fixed inset-y-0 left-0 z-40 transform transition-transform duration-300' : 'relative'}
           ${isMobile && !showMobileSidebar ? '-translate-x-full' : 'translate-x-0'}
-          w-80 bg-surface border-r border-gray-200
+          w-80 bg-white border-r border-gray-200
         `}>
-          <Sidebar 
-            currentConversationId={null}
-            onMobileClose={() => setShowMobileSidebar(false)}
-          />
+          <SimpleSidebar />
         </div>
 
         {/* Main Content */}
