@@ -472,7 +472,7 @@ export default function DatabaseSources() {
 
       {/* Database Preview Dialog */}
       <Dialog open={showPreviewDialog} onOpenChange={setShowPreviewDialog}>
-        <DialogContent className="max-w-4xl max-h-[80vh] overflow-hidden">
+        <DialogContent className="max-w-6xl w-[90vw] h-[85vh] flex flex-col">
           <DialogHeader>
             <DialogTitle className="flex items-center">
               <Table className="h-5 w-5 mr-2" />
@@ -483,7 +483,7 @@ export default function DatabaseSources() {
             </DialogDescription>
           </DialogHeader>
           
-          <div className="flex-1 overflow-auto">
+          <div className="flex-1 overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100" style={{ maxHeight: 'calc(85vh - 140px)' }}>
             {previewData ? (
               <div className="space-y-4">
                 {/* Database Info */}
@@ -519,7 +519,7 @@ export default function DatabaseSources() {
                     </div>
                     
                     {table.sampleData?.length > 0 ? (
-                      <div className="overflow-x-auto">
+                      <div className="overflow-x-auto max-h-80 overflow-y-auto">
                         <table className="w-full text-sm">
                           <thead className="bg-gray-50">
                             <tr>
