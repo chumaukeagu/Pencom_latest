@@ -102,12 +102,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Message content is required" });
       }
 
-      // For now, operate in guest mode without user context
+      // Get authenticated user context
       let userContext = null;
       try {
         userContext = req.user || null;
+        console.log("User context for chat:", userContext ? `${userContext.email} (${userContext.role})` : "Guest");
       } catch (error) {
-        // No user context available - operate in guest mode
+        console.error("Error getting user context:", error);
         userContext = null;
       }
 
