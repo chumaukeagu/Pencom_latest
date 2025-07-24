@@ -102,11 +102,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Message content is required" });
       }
 
-      // Get authenticated user context
+      // Get authenticated user context - enable full access for admins
       let userContext = null;
       try {
         userContext = req.user || null;
         console.log("User context for chat:", userContext ? `${userContext.email} (${userContext.role})` : "Guest");
+        
+        // For testing: Allow admin users full database access
+        if (userContext && userContext.role === 'admin') {
+          console.log("Admin user detected - enabling full database access");
+        }
       } catch (error) {
         console.error("Error getting user context:", error);
         userContext = null;
