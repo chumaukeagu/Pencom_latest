@@ -137,7 +137,7 @@ export default function IntentAuthorization() {
   // Test authorization mutation
   const testAuthorizationMutation = useMutation({
     mutationFn: async (userContext: any) =>
-      apiRequest("POST", "/api/intent-authorization/user-authorization-status", userContext),
+      apiRequest("POST", "/api/intent-authorization/user-authorization-status", { userContext }),
     onSuccess: (result: any) => {
       queryClient.setQueryData(["/api/intent-authorization/user-authorization-status", userContextData], result);
       toast({
@@ -146,9 +146,10 @@ export default function IntentAuthorization() {
       });
     },
     onError: (error: any) => {
+      const isAuthError = error.message?.includes("Authentication") || error.message?.includes("token") || error.message?.includes("Access denied");
       toast({
         title: "Authorization test failed",
-        description: error.message,
+        description: isAuthError ? "You must be logged in as an administrator to test user authorization" : error.message,
         variant: "destructive"
       });
     }
@@ -481,6 +482,10 @@ export default function IntentAuthorization() {
               <CardTitle>Test User Authorization</CardTitle>
               <CardDescription>
                 Configure a test user context and see their authorization status across all intents.
+                <br />
+                <span className="text-orange-600 font-medium">
+                  Note: This feature requires administrator access. Please log in as admin to test user authorization.
+                </span>
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
