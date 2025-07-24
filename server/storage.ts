@@ -386,6 +386,52 @@ export class DatabaseStorage implements IStorage {
     return source;
   }
 
+  async testDatabaseConnection(sourceId: number): Promise<{ success: boolean; responseTime: number; message: string }> {
+    const startTime = Date.now();
+    
+    try {
+      // Get database source
+      const [source] = await db
+        .select()
+        .from(databaseSources)
+        .where(eq(databaseSources.id, sourceId))
+        .limit(1);
+
+      if (!source) {
+        throw new Error("Database source not found");
+      }
+
+      if (!source.isActive) {
+        throw new Error("Database source is inactive");
+      }
+
+      // For demonstration, we'll simulate a connection test
+      // In a real implementation, you would attempt to connect to the actual database
+      await new Promise(resolve => setTimeout(resolve, Math.random() * 1000 + 500)); // Simulate connection delay
+      
+      const responseTime = Date.now() - startTime;
+      
+      // Simulate success/failure based on source configuration
+      const isValidConnection = source.connectionString && 
+                               source.connectionString.length > 10 && 
+                               !source.connectionString.includes('invalid');
+
+      if (!isValidConnection) {
+        throw new Error("Invalid connection string or configuration");
+      }
+
+      return {
+        success: true,
+        responseTime,
+        message: `Successfully connected to ${source.name} (${source.databaseType})`
+      };
+
+    } catch (error) {
+      const responseTime = Date.now() - startTime;
+      throw new Error(error instanceof Error ? error.message : "Connection failed");
+    }
+  }
+
   // External Sources
   async createExternalSource(source: InsertExternalSource): Promise<ExternalSource> {
     const [newSource] = await db

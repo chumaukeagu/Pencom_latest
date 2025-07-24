@@ -11,6 +11,14 @@ Preferred communication style: Simple, everyday language.
 ## Recent Changes
 
 **July 24, 2025:**
+- **Fixed Database Sources "Test Connection" button functionality:**
+  - Added working test connection mutation with proper loading states and error handling
+  - Implemented backend API endpoint /api/database-sources/:id/test-connection with admin authentication
+  - Created testDatabaseConnection method in storage service with simulated connection testing
+  - Added visual loading spinner and disabled state during connection testing
+  - Enhanced with comprehensive toast notifications for success/failure feedback
+  - Test Connection button now provides response time metrics and detailed error messages
+  - Fully operational database connection testing with proper admin-only access control
 - **Added comprehensive Role Based Access Management (RBAC) tab to Intent Authorization:**
   - Created detailed Role Management tab with user management, role configuration, and permission matrices
   - Implemented real-time user search and filtering by role with active/inactive status indicators

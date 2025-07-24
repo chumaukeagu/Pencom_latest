@@ -50,6 +50,7 @@ export default function DatabaseSources() {
   const [selectedDepartment, setSelectedDepartment] = useState<string>("all");
   const [showMobileSidebar, setShowMobileSidebar] = useState(false);
   const [showAddDialog, setShowAddDialog] = useState(false);
+  const [testingConnection, setTestingConnection] = useState<number | null>(null);
   const isMobile = useIsMobile();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -98,6 +99,34 @@ export default function DatabaseSources() {
       });
     },
   });
+
+  // Test database connection mutation
+  const testConnectionMutation = useMutation({
+    mutationFn: async (sourceId: number) =>
+      apiRequest("POST", `/api/database-sources/${sourceId}/test-connection`),
+    onSuccess: (result: any, sourceId: number) => {
+      const sourceName = databaseSources.find(s => s.id === sourceId)?.name || "Database";
+      toast({
+        title: "Connection successful",
+        description: `Successfully connected to ${sourceName}. Response time: ${result.responseTime || 'N/A'}ms`
+      });
+      setTestingConnection(null);
+    },
+    onError: (error: any, sourceId: number) => {
+      const sourceName = databaseSources.find(s => s.id === sourceId)?.name || "Database";
+      toast({
+        title: "Connection failed",
+        description: `Failed to connect to ${sourceName}: ${error.message || 'Connection timeout or invalid credentials'}`,
+        variant: "destructive"
+      });
+      setTestingConnection(null);
+    }
+  });
+
+  const handleTestConnection = (sourceId: number) => {
+    setTestingConnection(sourceId);
+    testConnectionMutation.mutate(sourceId);
+  };
 
   const filteredSources = databaseSources.filter(source => {
     const matchesSearch = source.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -294,9 +323,23 @@ export default function DatabaseSources() {
                             <Settings className="h-4 w-4 mr-2" />
                             Configure
                           </Button>
-                          <Button variant="outline" size="sm">
-                            <Key className="h-4 w-4 mr-2" />
-                            Test Connection
+                          <Button 
+                            variant="outline" 
+                            size="sm"
+                            onClick={() => handleTestConnection(source.id)}
+                            disabled={testingConnection === source.id}
+                          >
+                            {testingConnection === source.id ? (
+                              <>
+                                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current mr-2"></div>
+                                Testing...
+                              </>
+                            ) : (
+                              <>
+                                <Key className="h-4 w-4 mr-2" />
+                                Test Connection
+                              </>
+                            )}
                           </Button>
                         </div>
                       </CardContent>
