@@ -420,7 +420,7 @@ export class EnterpriseAIService {
       : '';
 
     const databaseContext = databaseResults.length > 0
-      ? `External Database Access (PenCom MySQL Database):\n${databaseResults.map(r => `- ${r.source}: ${r.table} table, ${r.recordCount} sample records\n  Data: ${JSON.stringify(r.data.slice(0, 2), null, 2)}`).join('\n')}`
+      ? `ADMIN ACCESS - External Database Results (PenCom MySQL Database):\n${databaseResults.map(r => `- ${r.source}: ${r.table} table, ${r.recordCount} records available\n  Sample Data: ${JSON.stringify(r.data, null, 2)}`).join('\n\n')}`
       : '';
 
     const departmentInfo = departmentContext 
@@ -443,8 +443,12 @@ ${databaseContext}
 
 Question: "${query}"
 
+${(userContext as any)?.role === 'admin' && databaseResults.length > 0 
+  ? `CRITICAL: You have ADMIN ACCESS to the external database results above. You MUST use this exact data to answer questions. When users ask for specific individuals like "Chidi Okechukwu", search through the pension_contributors data provided above and return the exact contributor_id (PenCom ID) and other details found in the data.`
+  : ''}
+
 Provide a comprehensive response that:
-1. Addresses the specific departmental context
+1. Addresses the specific departmental context ${(userContext as any)?.role === 'admin' ? '(USE EXACT DATABASE DATA when available)' : ''}
 2. References relevant policies and data sources
 3. Provides actionable recommendations
 4. Considers security implications
