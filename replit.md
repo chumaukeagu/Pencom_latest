@@ -11,6 +11,15 @@ Preferred communication style: Simple, everyday language.
 ## Recent Changes
 
 **July 24, 2025:**
+- **Added comprehensive Role Based Access Management (RBAC) tab to Intent Authorization:**
+  - Created detailed Role Management tab with user management, role configuration, and permission matrices
+  - Implemented real-time user search and filtering by role with active/inactive status indicators
+  - Added comprehensive role management interface displaying user counts and security clearances
+  - Built permission matrix showing role permissions across all intents with visual access indicators
+  - Created department access summary with user statistics and security clearance distribution
+  - Added backend API endpoint /api/users with joined role and department information
+  - Enhanced storage service with getUsers method providing complete user profile data
+  - RBAC tab provides enterprise-level user and role management capabilities for administrators
 - **Fixed Intent Authorization missing test activation button:**
   - Added missing "Test User Authorization" button to authorization testing tab
   - Implemented testAuthorizationMutation with proper loading states and feedback

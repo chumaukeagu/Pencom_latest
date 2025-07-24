@@ -83,6 +83,20 @@ interface AuthorizationStatus {
   };
 }
 
+interface User {
+  id: number;
+  email: string;
+  firstName: string;
+  lastName: string;
+  departmentId: number | null;
+  roleId: number | null;
+  securityClearance: string;
+  isActive: boolean;
+  lastLoginAt: Date | null;
+  roleName?: string;
+  departmentName?: string;
+}
+
 export default function IntentAuthorization() {
   const [activeTab, setActiveTab] = useState("intents");
   const [selectedRole, setSelectedRole] = useState<string>("");
@@ -90,6 +104,11 @@ export default function IntentAuthorization() {
   const [searchQuery, setSearchQuery] = useState("");
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [editingPermission, setEditingPermission] = useState<IntentPermission | null>(null);
+  const [editingUser, setEditingUser] = useState<User | null>(null);
+  const [showCreateRoleDialog, setShowCreateRoleDialog] = useState(false);
+  const [showEditUserDialog, setShowEditUserDialog] = useState(false);
+  const [userSearchQuery, setUserSearchQuery] = useState("");
+  const [roleFilter, setRoleFilter] = useState<string>("all");
   const [userContextData, setUserContextData] = useState({
     userId: "test-user",
     roleId: 1,
@@ -114,6 +133,11 @@ export default function IntentAuthorization() {
   // Fetch departments
   const { data: departments = [], isLoading: departmentsLoading } = useQuery<Department[]>({
     queryKey: ["/api/departments"],
+  });
+
+  // Fetch users (for RBAC tab)
+  const { data: users = [], isLoading: usersLoading } = useQuery<User[]>({
+    queryKey: ["/api/users"],
   });
 
   // Fetch role permissions
@@ -296,6 +320,10 @@ export default function IntentAuthorization() {
             <Activity className="h-4 w-4" />
             Authorization Testing
           </TabsTrigger>
+          <TabsTrigger value="rbac" className="flex items-center gap-2">
+            <UserCheck className="h-4 w-4" />
+            Role Management
+          </TabsTrigger>
           <TabsTrigger value="audit" className="flex items-center gap-2">
             <Eye className="h-4 w-4" />
             Audit & Monitoring
@@ -473,6 +501,236 @@ export default function IntentAuthorization() {
               </AlertDescription>
             </Alert>
           )}
+        </TabsContent>
+
+        {/* Role Based Access Management (RBAC) Tab */}
+        <TabsContent value="rbac" className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Users Management */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Users className="h-5 w-5" />
+                  User Management
+                </CardTitle>
+                <CardDescription>
+                  Manage user roles, departments, and security clearances
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center gap-4">
+                  <div className="flex-1">
+                    <Input
+                      placeholder="Search users..."
+                      value={userSearchQuery}
+                      onChange={(e) => setUserSearchQuery(e.target.value)}
+                      className="w-full"
+                    />
+                  </div>
+                  <Select value={roleFilter} onValueChange={setRoleFilter}>
+                    <SelectTrigger className="w-40">
+                      <SelectValue placeholder="Filter by role" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Roles</SelectItem>
+                      {roles.map((role) => (
+                        <SelectItem key={role.id} value={role.id.toString()}>
+                          {role.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2 max-h-96 overflow-y-auto">
+                  {users
+                    .filter(user => {
+                      const matchesSearch = 
+                        user.firstName.toLowerCase().includes(userSearchQuery.toLowerCase()) ||
+                        user.lastName.toLowerCase().includes(userSearchQuery.toLowerCase()) ||
+                        user.email.toLowerCase().includes(userSearchQuery.toLowerCase());
+                      const matchesRole = roleFilter === "all" || user.roleId?.toString() === roleFilter;
+                      return matchesSearch && matchesRole;
+                    })
+                    .map((user) => (
+                      <div key={user.id} className="flex items-center justify-between p-3 border rounded-lg">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2">
+                            <span className="font-medium">{user.firstName} {user.lastName}</span>
+                            <Badge variant={user.isActive ? "default" : "secondary"}>
+                              {user.isActive ? "Active" : "Inactive"}
+                            </Badge>
+                          </div>
+                          <div className="text-sm text-gray-600">
+                            {user.email} • {user.roleName || "No Role"} • {user.departmentName || "No Department"}
+                          </div>
+                          <div className="text-xs text-gray-500">
+                            Security: {user.securityClearance.toUpperCase()}
+                          </div>
+                        </div>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setEditingUser(user);
+                            setShowEditUserDialog(true);
+                          }}
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Roles Management */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Shield className="h-5 w-5" />
+                  Role Management
+                </CardTitle>
+                <CardDescription>
+                  Configure roles and their security clearances
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <Button 
+                  onClick={() => setShowCreateRoleDialog(true)}
+                  className="w-full flex items-center gap-2"
+                >
+                  <Plus className="h-4 w-4" />
+                  Create New Role
+                </Button>
+
+                <div className="space-y-2 max-h-96 overflow-y-auto">
+                  {roles.map((role) => {
+                    const userCount = users.filter(u => u.roleId === role.id).length;
+                    return (
+                      <div key={role.id} className="p-3 border rounded-lg">
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center gap-2">
+                            <span className="font-medium">{role.name}</span>
+                            <Badge variant={getClearanceBadgeVariant(role.securityClearance)}>
+                              {role.securityClearance.toUpperCase()}
+                            </Badge>
+                          </div>
+                          <div className="text-sm text-gray-600">
+                            {userCount} users
+                          </div>
+                        </div>
+                        {role.description && (
+                          <p className="text-sm text-gray-600 mb-2">{role.description}</p>
+                        )}
+                        <div className="text-xs text-gray-500">
+                          Department: {departments.find(d => d.id === role.departmentId)?.name || "All Departments"}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Permission Matrix */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Key className="h-5 w-5" />
+                Permission Matrix
+              </CardTitle>
+              <CardDescription>
+                Overview of role permissions across all intents
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse">
+                  <thead>
+                    <tr className="border-b">
+                      <th className="text-left p-2 font-medium">Intent</th>
+                      {roles.slice(0, 6).map((role) => (
+                        <th key={role.id} className="text-center p-2 font-medium min-w-20">
+                          {role.name}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {intents.slice(0, 8).map((intent) => (
+                      <tr key={intent.id} className="border-b hover:bg-gray-50">
+                        <td className="p-2 font-medium">{intent.name}</td>
+                        {roles.slice(0, 6).map((role) => {
+                          const permission = rolePermissions.find(
+                            p => p.intent === intent.id && p.roleId === role.id
+                          );
+                          const hasPermission = permission?.isAllowed;
+                          return (
+                            <td key={role.id} className="text-center p-2">
+                              {hasPermission ? (
+                                <CheckCircle className="h-4 w-4 text-green-500 mx-auto" />
+                              ) : (
+                                <XCircle className="h-4 w-4 text-red-500 mx-auto" />
+                              )}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="mt-4 text-sm text-gray-600">
+                Showing first 8 intents and 6 roles. Use Permissions tab for detailed management.
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Department Access Summary */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Building className="h-5 w-5" />
+                Department Access Summary
+              </CardTitle>
+              <CardDescription>
+                Overview of department-based access controls
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {departments.map((dept) => {
+                  const deptUsers = users.filter(u => u.departmentId === dept.id);
+                  const deptRoles = roles.filter(r => r.departmentId === dept.id);
+                  return (
+                    <div key={dept.id} className="p-4 border rounded-lg">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Building className="h-4 w-4" />
+                        <span className="font-medium">{dept.name}</span>
+                      </div>
+                      <div className="space-y-1 text-sm text-gray-600">
+                        <div>Users: {deptUsers.length}</div>
+                        <div>Roles: {deptRoles.length}</div>
+                        <div>Active Users: {deptUsers.filter(u => u.isActive).length}</div>
+                      </div>
+                      <div className="mt-3">
+                        <div className="text-xs text-gray-500 mb-1">Security Clearances:</div>
+                        <div className="flex flex-wrap gap-1">
+                          {Array.from(new Set(deptUsers.map(u => u.securityClearance))).map(clearance => (
+                            <Badge key={clearance} variant="outline" className="text-xs">
+                              {clearance.toUpperCase()}
+                            </Badge>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
         </TabsContent>
 
         {/* Authorization Testing Tab */}

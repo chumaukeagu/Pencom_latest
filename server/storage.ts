@@ -285,6 +285,28 @@ export class DatabaseStorage implements IStorage {
     return department;
   }
 
+  // Users
+  async getUsers(): Promise<any[]> {
+    return await db
+      .select({
+        id: users.id,
+        email: users.email,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        departmentId: users.departmentId,
+        roleId: users.roleId,
+        securityClearance: users.securityClearance,
+        isActive: users.isActive,
+        lastLoginAt: users.lastLoginAt,
+        roleName: roles.name,
+        departmentName: departments.name
+      })
+      .from(users)
+      .leftJoin(roles, eq(users.roleId, roles.id))
+      .leftJoin(departments, eq(users.departmentId, departments.id))
+      .orderBy(users.firstName, users.lastName);
+  }
+
   // Roles
   async createRole(role: InsertRole): Promise<Role> {
     const [newRole] = await db
