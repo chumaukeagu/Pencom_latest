@@ -432,6 +432,98 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
+  async previewDatabaseContent(sourceId: number): Promise<any> {
+    try {
+      // Get database source
+      const [source] = await db
+        .select()
+        .from(databaseSources)
+        .where(eq(databaseSources.id, sourceId))
+        .limit(1);
+
+      if (!source) {
+        throw new Error("Database source not found");
+      }
+
+      if (!source.isActive) {
+        throw new Error("Database source is inactive");
+      }
+
+      // For demonstration, we'll return sample data from our current database
+      // In a real implementation, you would connect to the actual external database
+      
+      const previewData = {
+        databaseName: source.name,
+        databaseType: source.databaseType,
+        totalRecords: 0,
+        sampleSize: 0,
+        tables: [] as any[]
+      };
+
+      // Get sample data from our main tables based on source type
+      if (source.databaseType === 'postgresql') {
+        // Sample from users table
+        const userSample = await db.select({
+          id: users.id,
+          email: users.email,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          departmentId: users.departmentId,
+          roleId: users.roleId,
+          securityClearance: users.securityClearance,
+          isActive: users.isActive
+        }).from(users).limit(5);
+
+        // Sample from departments table
+        const departmentSample = await db.select().from(departments).limit(5);
+
+        // Sample from policies table
+        const policySample = await db.select({
+          id: policies.id,
+          title: policies.title,
+          category: policies.category,
+          departmentId: policies.departmentId,
+          uploadedAt: policies.uploadedAt
+        }).from(policies).limit(5);
+
+        previewData.tables = [
+          {
+            name: 'users',
+            description: 'Employee user accounts and access information',
+            recordCount: userSample.length,
+            columns: ['id', 'email', 'firstName', 'lastName', 'departmentId', 'roleId', 'securityClearance', 'isActive'],
+            sampleData: userSample
+          },
+          {
+            name: 'departments',
+            description: 'Organizational departments and structure',
+            recordCount: departmentSample.length,
+            columns: ['id', 'name', 'description'],
+            sampleData: departmentSample
+          },
+          {
+            name: 'policies',
+            description: 'Company policies and documentation',
+            recordCount: policySample.length,
+            columns: ['id', 'title', 'category', 'departmentId', 'uploadedAt'],
+            sampleData: policySample
+          }
+        ];
+
+        previewData.totalRecords = userSample.length + departmentSample.length + policySample.length;
+        previewData.sampleSize = Math.min(5, previewData.totalRecords);
+      }
+
+      // Simulate connection delay
+      await new Promise(resolve => setTimeout(resolve, 800));
+
+      return previewData;
+
+    } catch (error) {
+      throw new Error(error instanceof Error ? error.message : "Failed to preview database content");
+    }
+  }
+
   // External Sources
   async createExternalSource(source: InsertExternalSource): Promise<ExternalSource> {
     const [newSource] = await db

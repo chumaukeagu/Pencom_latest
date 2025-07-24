@@ -364,6 +364,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/database-sources/:id/preview", adminOnlyMiddleware, async (req, res) => {
+    try {
+      const sourceId = parseInt(req.params.id);
+      
+      if (isNaN(sourceId)) {
+        return res.status(400).json({ message: "Invalid source ID" });
+      }
+
+      const result = await storage.previewDatabaseContent(sourceId);
+      res.json(result);
+    } catch (error) {
+      console.error("Database preview error:", error);
+      res.status(500).json({ 
+        message: error instanceof Error ? error.message : "Failed to preview database content" 
+      });
+    }
+  });
+
   // Enterprise External Sources - ADMIN ONLY (External Access Risk)
   app.get("/api/external-sources", adminOnlyMiddleware, async (req, res) => {
     try {

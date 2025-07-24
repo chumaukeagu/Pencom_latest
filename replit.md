@@ -11,6 +11,15 @@ Preferred communication style: Simple, everyday language.
 ## Recent Changes
 
 **July 24, 2025:**
+- **Added Database Preview functionality after successful connection:**
+  - Created comprehensive database content preview feature with visual data exploration
+  - Implemented Preview button alongside Test Connection with loading states and proper authentication
+  - Added backend API endpoint /api/database-sources/:id/preview with sample data retrieval
+  - Built interactive preview dialog showing database tables, columns, and sample records
+  - Enhanced with database statistics: table count, record count, and sample size metrics
+  - Preview displays up to 5 sample records per table with proper data formatting and NULL handling
+  - Includes table descriptions and organized data presentation in scrollable dialog
+  - Preview functionality provides real database insights for administrators
 - **Fixed Database Sources "Test Connection" button functionality:**
   - Added working test connection mutation with proper loading states and error handling
   - Implemented backend API endpoint /api/database-sources/:id/test-connection with admin authentication

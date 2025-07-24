@@ -19,7 +19,9 @@ import {
   Plus,
   Shield,
   Key,
-  Server
+  Server,
+  Eye,
+  Table
 } from "lucide-react";
 import SimpleSidebar from "@/components/simple-sidebar";
 import Footer from "@/components/footer";
@@ -51,6 +53,9 @@ export default function DatabaseSources() {
   const [showMobileSidebar, setShowMobileSidebar] = useState(false);
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [testingConnection, setTestingConnection] = useState<number | null>(null);
+  const [previewingData, setPreviewingData] = useState<number | null>(null);
+  const [previewData, setPreviewData] = useState<any>(null);
+  const [showPreviewDialog, setShowPreviewDialog] = useState(false);
   const isMobile = useIsMobile();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -126,6 +131,36 @@ export default function DatabaseSources() {
   const handleTestConnection = (sourceId: number) => {
     setTestingConnection(sourceId);
     testConnectionMutation.mutate(sourceId);
+  };
+
+  // Preview database content mutation
+  const previewDataMutation = useMutation({
+    mutationFn: async (sourceId: number) =>
+      apiRequest("POST", `/api/database-sources/${sourceId}/preview`),
+    onSuccess: (result: any, sourceId: number) => {
+      const sourceName = databaseSources.find(s => s.id === sourceId)?.name || "Database";
+      setPreviewData(result);
+      setShowPreviewDialog(true);
+      setPreviewingData(null);
+      toast({
+        title: "Data preview loaded",
+        description: `Successfully loaded sample data from ${sourceName}`
+      });
+    },
+    onError: (error: any, sourceId: number) => {
+      const sourceName = databaseSources.find(s => s.id === sourceId)?.name || "Database";
+      setPreviewingData(null);
+      toast({
+        title: "Preview failed",
+        description: `Failed to preview data from ${sourceName}: ${error.message || 'Unable to retrieve data'}`,
+        variant: "destructive"
+      });
+    }
+  });
+
+  const handlePreviewData = (sourceId: number) => {
+    setPreviewingData(sourceId);
+    previewDataMutation.mutate(sourceId);
   };
 
   const filteredSources = databaseSources.filter(source => {
@@ -318,29 +353,49 @@ export default function DatabaseSources() {
                             <span className="font-medium">{formatDate(source.createdAt?.toString() || new Date().toString())}</span>
                           </div>
                         </div>
-                        <div className="flex justify-between items-center mt-4">
+                        <div className="flex justify-between items-center mt-4 gap-2">
                           <Button variant="outline" size="sm">
                             <Settings className="h-4 w-4 mr-2" />
                             Configure
                           </Button>
-                          <Button 
-                            variant="outline" 
-                            size="sm"
-                            onClick={() => handleTestConnection(source.id)}
-                            disabled={testingConnection === source.id}
-                          >
-                            {testingConnection === source.id ? (
-                              <>
-                                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current mr-2"></div>
-                                Testing...
-                              </>
-                            ) : (
-                              <>
-                                <Key className="h-4 w-4 mr-2" />
-                                Test Connection
-                              </>
-                            )}
-                          </Button>
+                          <div className="flex gap-2">
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              onClick={() => handleTestConnection(source.id)}
+                              disabled={testingConnection === source.id}
+                            >
+                              {testingConnection === source.id ? (
+                                <>
+                                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current mr-2"></div>
+                                  Testing...
+                                </>
+                              ) : (
+                                <>
+                                  <Key className="h-4 w-4 mr-2" />
+                                  Test
+                                </>
+                              )}
+                            </Button>
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              onClick={() => handlePreviewData(source.id)}
+                              disabled={previewingData === source.id || !source.isActive}
+                            >
+                              {previewingData === source.id ? (
+                                <>
+                                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current mr-2"></div>
+                                  Loading...
+                                </>
+                              ) : (
+                                <>
+                                  <Eye className="h-4 w-4 mr-2" />
+                                  Preview
+                                </>
+                              )}
+                            </Button>
+                          </div>
                         </div>
                       </CardContent>
                     </Card>
@@ -366,6 +421,110 @@ export default function DatabaseSources() {
 
             </div>
           </div>
+
+          {/* Database Preview Dialog */}
+          <Dialog open={showPreviewDialog} onOpenChange={setShowPreviewDialog}>
+            <DialogContent className="max-w-4xl max-h-[80vh] overflow-hidden">
+              <DialogHeader>
+                <DialogTitle className="flex items-center">
+                  <Table className="h-5 w-5 mr-2" />
+                  Database Preview
+                </DialogTitle>
+                <DialogDescription>
+                  Sample data from the connected database source
+                </DialogDescription>
+              </DialogHeader>
+              
+              <div className="flex-1 overflow-auto">
+                {previewData ? (
+                  <div className="space-y-4">
+                    {/* Database Info */}
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 bg-gray-50 rounded-lg">
+                      <div>
+                        <p className="text-sm font-medium text-gray-600">Database</p>
+                        <p className="text-lg font-semibold">{previewData.databaseName}</p>
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium text-gray-600">Tables</p>
+                        <p className="text-lg font-semibold">{previewData.tables?.length || 0}</p>
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium text-gray-600">Total Records</p>
+                        <p className="text-lg font-semibold">{previewData.totalRecords || 0}</p>
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium text-gray-600">Sample Size</p>
+                        <p className="text-lg font-semibold">{previewData.sampleSize || 0}</p>
+                      </div>
+                    </div>
+
+                    {/* Sample Data Tables */}
+                    {previewData.tables?.map((table: any, index: number) => (
+                      <div key={index} className="border rounded-lg">
+                        <div className="p-4 border-b bg-gray-50">
+                          <h3 className="font-semibold flex items-center">
+                            <Database className="h-4 w-4 mr-2" />
+                            {table.name}
+                            <Badge variant="outline" className="ml-2">{table.recordCount} records</Badge>
+                          </h3>
+                          <p className="text-sm text-gray-600 mt-1">{table.description}</p>
+                        </div>
+                        
+                        {table.sampleData?.length > 0 ? (
+                          <div className="overflow-x-auto">
+                            <table className="w-full text-sm">
+                              <thead className="bg-gray-50">
+                                <tr>
+                                  {table.columns?.map((column: string, colIndex: number) => (
+                                    <th key={colIndex} className="px-4 py-2 text-left font-medium text-gray-600 border-b">
+                                      {column}
+                                    </th>
+                                  ))}
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {table.sampleData.slice(0, 5).map((row: any, rowIndex: number) => (
+                                  <tr key={rowIndex} className="border-b hover:bg-gray-50">
+                                    {table.columns?.map((column: string, colIndex: number) => (
+                                      <td key={colIndex} className="px-4 py-2 text-gray-700">
+                                        {row[column] !== null && row[column] !== undefined 
+                                          ? String(row[column]).length > 50 
+                                            ? String(row[column]).substring(0, 50) + "..." 
+                                            : String(row[column])
+                                          : "NULL"
+                                        }
+                                      </td>
+                                    ))}
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        ) : (
+                          <div className="p-4 text-center text-gray-500">
+                            No sample data available
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-center h-32">
+                    <div className="text-center">
+                      <Database className="h-8 w-8 mx-auto text-gray-400 mb-2" />
+                      <p className="text-gray-500">No preview data available</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+              
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setShowPreviewDialog(false)}>
+                  Close
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </div>
 
         {/* Mobile Overlay */}
