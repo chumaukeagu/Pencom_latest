@@ -106,6 +106,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let userContext = null;
       try {
         userContext = req.user || null;
+        
+        // Add role name based on roleId for admin detection
+        if (userContext) {
+          userContext.role = userContext.roleId === 1 ? 'admin' : 
+                            userContext.roleId === 2 ? 'manager' : 
+                            userContext.roleId === 3 ? 'manager' :
+                            userContext.roleId === 4 ? 'analyst' : 'user';
+        }
+        
         console.log("User context for chat:", userContext ? `${userContext.email} (${userContext.role})` : "Guest");
         
         // For testing: Allow admin users full database access
