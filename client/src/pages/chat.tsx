@@ -7,6 +7,8 @@ import Footer from "@/components/footer";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import { Menu, X, FileText } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
+import LanguageSelector from "@/components/language-selector";
 
 export default function Chat() {
   const { id } = useParams<{ id?: string }>();
@@ -14,6 +16,7 @@ export default function Chat() {
   const [showSidebar, setShowSidebar] = useState(false);
   const [showPolicySidebar, setShowPolicySidebar] = useState(false);
   const currentConversationId = id ? parseInt(id) : null;
+  const { t } = useI18n();
 
   useEffect(() => {
     if (!isMobile) {
@@ -38,8 +41,12 @@ export default function Chat() {
             </Button>
           )}
           <h1 className="text-xl font-semibold text-gray-900">
-            PenCom Assistant
+            {t('chat.title', 'PenCom Enterprise Assistant')}
           </h1>
+        </div>
+        
+        <div className="flex items-center gap-2">
+          <LanguageSelector variant="compact" />
         </div>
         
         {isMobile && (

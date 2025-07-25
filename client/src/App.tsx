@@ -28,6 +28,7 @@ import ProtectedRoute from "@/components/protected-route";
 import RoleRestrictedRoute from "@/components/role-restricted-route";
 import GlobalDragOverlay from "@/components/global-drag-overlay";
 import DocumentUpload from "@/components/document-upload";
+import { I18nProvider } from "@/components/i18n-provider";
 import { useState } from "react";
 
 function Router() {
@@ -190,11 +191,12 @@ function App() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <TooltipProvider>
-          <Toaster />
-          <Router />
-          <GlobalDragOverlay onFileSelect={handleGlobalFileSelect} />
+      <I18nProvider>
+        <AuthProvider>
+          <TooltipProvider>
+            <Toaster />
+            <Router />
+            <GlobalDragOverlay onFileSelect={handleGlobalFileSelect} />
           
           {/* Global Upload Modal */}
           {showGlobalUpload && selectedFile && (
@@ -207,8 +209,9 @@ function App() {
               initialFile={selectedFile}
             />
           )}
-        </TooltipProvider>
-      </AuthProvider>
+          </TooltipProvider>
+        </AuthProvider>
+      </I18nProvider>
     </QueryClientProvider>
   );
 }
