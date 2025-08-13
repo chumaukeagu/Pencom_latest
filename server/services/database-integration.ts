@@ -109,6 +109,8 @@ export class DatabaseIntegrationService {
   // Execute MySQL query
   private static async executeMySQLQuery(connectionString: string, query: string) {
     try {
+      console.log('Attempting MySQL query execution...');
+      
       // Parse the connection string to extract components
       const url = new URL(connectionString.replace('mysql+mysqlconnector://', 'mysql://'));
       
@@ -120,7 +122,8 @@ export class DatabaseIntegrationService {
         database: url.pathname.substring(1), // Remove leading slash
         ssl: {
           rejectUnauthorized: false // For Azure MySQL
-        }
+        },
+        connectTimeout: 5000 // 5 second timeout
       });
 
       console.log(`Executing MySQL query: ${query}`);
