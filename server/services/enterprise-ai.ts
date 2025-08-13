@@ -223,13 +223,47 @@ export class EnterpriseAIService {
         return source.departmentId === userContext.departmentId || source.departmentId === null;
       });
 
-      // For now, return simulated external data until external service is properly implemented
-      const externalData = accessibleSources.map(source => ({
+      // Filter sources based on query relevance using keywords
+      const relevantSources = accessibleSources.filter(source => {
+        const queryLower = query.toLowerCase();
+        const keywords = source.searchKeywords || [];
+        
+        // Check if any search keywords match the query
+        const hasKeywordMatch = keywords.some(keyword => 
+          queryLower.includes(keyword.toLowerCase()) ||
+          keyword.toLowerCase().includes(queryLower.split(' ')[0]?.toLowerCase() || '')
+        );
+        
+        // Also check if source name or category is mentioned in query
+        const hasNameMatch = queryLower.includes(source.name.toLowerCase()) ||
+                           (source.category && queryLower.includes(source.category.toLowerCase()));
+        
+        const isRelevant = hasKeywordMatch || hasNameMatch;
+        
+        // Log filtering decisions for debugging
+        if (isRelevant) {
+          console.log(`External source ${source.name} is relevant to query: "${query}"`);
+        }
+        
+        return isRelevant;
+      });
+
+      // Only return external data if sources are actually relevant to the query
+      if (relevantSources.length === 0) {
+        console.log(`No relevant external sources found for query: "${query}"`);
+        return [];
+      }
+      
+      console.log(`Found ${relevantSources.length} relevant external sources for query: "${query}"`);
+
+      // For now, return simulated external data for relevant sources only
+      const externalData = relevantSources.map(source => ({
         source: source.name,
         content: `External data from ${source.name}: Relevant information for query "${query.substring(0, 50)}..."`,
-        confidence: 0.7,
+        confidence: 0.8,
         lastUpdated: new Date().toISOString()
       }));
+      
       return externalData;
     } catch (error) {
       console.error("Error fetching external data:", error);
