@@ -78,62 +78,131 @@ export async function initializeDatabase() {
 
 async function initializeSampleExternalSources() {
   try {
-    const { count: sourceCount } = await db.select({ count: count() }).from(externalSources).then(result => result[0]);
+    // Check if external sources already exist
+    const [{ count: sourceCount }] = await db.select({ count: count() }).from(externalSources);
     
     if (sourceCount > 0) {
       console.log(`External sources already initialized with ${sourceCount} sources`);
       return;
     }
 
-    const sampleSources = [
+    // Initialize with comprehensive external data sources
+    const sampleExternalSources = [
       {
-        id: "pencom-official",
-        name: "PenCom Official Website",
-        url: "https://www.pencom.gov.ng",
-        description: "Official National Pension Commission website with regulatory guidelines, circulars, and pension industry information",
-        category: "Regulatory Authority",
+        id: 'pencom-official',
+        name: 'PenCom Official Website',
+        url: 'https://www.pencom.gov.ng',
+        description: 'National Pension Commission official website with regulatory information and guidelines',
+        category: 'Regulatory',
         isActive: true,
-        searchKeywords: ["pension", "regulation", "pfas", "guidelines", "circular"],
-        departmentId: null
+        searchKeywords: ['pension', 'regulation', 'compliance', 'retirement', 'RSA', 'PFA', 'contributions']
       },
       {
-        id: "cbn-guidelines",
-        name: "Central Bank of Nigeria",
-        url: "https://www.cbn.gov.ng",
-        description: "CBN monetary policy guidelines and financial sector regulations affecting pension investments",
-        category: "Financial Authority",
+        id: 'cbn-guidelines',
+        name: 'Central Bank of Nigeria',
+        url: 'https://www.cbn.gov.ng',
+        description: 'CBN monetary policy, banking regulations, and pension fund investment guidelines',
+        category: 'Financial',
         isActive: true,
-        searchKeywords: ["monetary policy", "investment", "banking", "financial", "regulation"],
-        departmentId: null
+        searchKeywords: ['monetary', 'banking', 'financial', 'policy', 'investment', 'pension funds']
       },
       {
-        id: "firs-tax-info",
-        name: "Federal Inland Revenue Service",
-        url: "https://www.firs.gov.ng",
-        description: "Tax guidelines and regulations for pension contributions and benefits",
-        category: "Tax Authority",
+        id: 'firs-tax',
+        name: 'Federal Inland Revenue Service',
+        url: 'https://www.firs.gov.ng',
+        description: 'Tax regulations, pension contribution tax relief, and compliance information',
+        category: 'Tax',
         isActive: true,
-        searchKeywords: ["tax", "contribution", "benefits", "paye", "withholding"],
-        departmentId: null
+        searchKeywords: ['tax', 'revenue', 'compliance', 'vat', 'pension tax', 'deductions', 'reliefs']
       },
       {
-        id: "naicom-insurance",
-        name: "National Insurance Commission",
-        url: "https://www.naicom.gov.ng",
-        description: "Insurance regulations and guidelines for pension-related insurance products",
-        category: "Insurance Authority",
+        id: 'naicom-insurance',
+        name: 'National Insurance Commission',
+        url: 'https://www.naicom.gov.ng',
+        description: 'Insurance regulations, pension insurance guidelines, and annuity products information',
+        category: 'Insurance',
         isActive: true,
-        searchKeywords: ["insurance", "annuity", "coverage", "claims", "benefits"],
-        departmentId: null
+        searchKeywords: ['insurance', 'pension', 'life', 'annuity', 'coverage', 'group life', 'retirement']
+      },
+      {
+        id: 'ministry-labour',
+        name: 'Ministry of Labour and Employment',
+        url: 'https://www.labour.gov.ng',
+        description: 'Labour laws, employment regulations, and workers pension rights information',
+        category: 'Government',
+        isActive: true,
+        searchKeywords: ['labour', 'employment', 'workers', 'pension rights', 'social security']
+      },
+      {
+        id: 'budget-planning',
+        name: 'Budget Office of the Federation',
+        url: 'https://www.budgetoffice.gov.ng',
+        description: 'Federal budget information, pension allocation, and public sector financial data',
+        category: 'Government',
+        isActive: true,
+        searchKeywords: ['budget', 'allocation', 'pension', 'public sector', 'government spending']
+      },
+      {
+        id: 'sec-nigeria',
+        name: 'Securities and Exchange Commission',
+        url: 'https://www.sec.gov.ng',
+        description: 'Capital market regulations, pension fund investment rules, and securities guidelines',
+        category: 'Financial',
+        isActive: true,
+        searchKeywords: ['securities', 'capital market', 'investment', 'pension funds', 'portfolio management']
+      },
+      {
+        id: 'ipa-nigeria',
+        name: 'Investment and Pension Act Portal',
+        url: 'https://www.ipa.gov.ng',
+        description: 'Comprehensive pension legislation, investment guidelines, and regulatory updates',
+        category: 'Legal',
+        isActive: true,
+        searchKeywords: ['pension act', 'investment', 'legislation', 'regulatory', 'legal framework']
+      },
+      {
+        id: 'efcc-pension',
+        name: 'EFCC Pension Fraud Unit',
+        url: 'https://www.efccnigeria.org',
+        description: 'Economic and Financial Crimes Commission pension fraud prevention and recovery information',
+        category: 'Regulatory',
+        isActive: true,
+        searchKeywords: ['fraud', 'corruption', 'pension crime', 'recovery', 'financial crimes', 'EFCC']
+      },
+      {
+        id: 'world-bank-pensions',
+        name: 'World Bank Pension Database',
+        url: 'https://www.worldbank.org/en/topic/socialprotection',
+        description: 'International pension best practices, reform guidelines, and global pension data',
+        category: 'International',
+        isActive: true,
+        searchKeywords: ['world bank', 'international', 'pension reform', 'best practices', 'global standards']
+      },
+      {
+        id: 'ilo-pensions',
+        name: 'ILO Social Security Standards',
+        url: 'https://www.ilo.org/secsoc/lang--en/index.htm',
+        description: 'International Labour Organization social security and pension standards and conventions',
+        category: 'International',
+        isActive: true,
+        searchKeywords: ['ILO', 'international labour', 'social security', 'conventions', 'standards']
+      },
+      {
+        id: 'african-pensions',
+        name: 'African Pension Regulators Association',
+        url: 'https://www.africanpensions.org',
+        description: 'Pan-African pension regulatory frameworks, best practices, and regional cooperation',
+        category: 'Regional',
+        isActive: true,
+        searchKeywords: ['Africa', 'regional', 'pension regulators', 'cooperation', 'frameworks']
       }
     ];
 
-    for (const source of sampleSources) {
-      await db.insert(externalSources).values(source);
-    }
+    await db.insert(externalSources).values(sampleExternalSources);
+    console.log(`Initialized external sources with ${sampleExternalSources.length} sources`);
 
-    console.log(`Initialized ${sampleSources.length} sample external sources`);
   } catch (error) {
-    console.error("Error initializing sample external sources:", error);
+    console.error('Failed to initialize external sources:', error);
   }
 }
+
