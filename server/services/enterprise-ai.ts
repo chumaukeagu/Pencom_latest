@@ -273,19 +273,33 @@ export class EnterpriseAIService {
         try {
           // Use web_fetch to get real content from the source URL
           const content = await this.fetchRealWebContent(source.url, query);
-          return {
-            source: source.name,
-            content: content || `Unable to fetch current data from ${source.name}`,
-            confidence: content ? 0.9 : 0.3,
-            lastUpdated: new Date().toISOString(),
-            url: source.url
-          };
+          
+          if (content && !content.includes('Error:') && !content.includes('Unable to access')) {
+            return {
+              source: source.name,
+              content: content,
+              confidence: 0.9,
+              lastUpdated: new Date().toISOString(),
+              url: source.url
+            };
+          } else {
+            // Provide fallback information when website is unavailable
+            const fallbackContent = this.generateFallbackContent(source, query);
+            return {
+              source: source.name,
+              content: `${content || 'Website temporarily unavailable.'} ${fallbackContent}`,
+              confidence: 0.4,
+              lastUpdated: new Date().toISOString(),
+              url: source.url
+            };
+          }
         } catch (error) {
           console.error(`Error fetching from ${source.name}:`, error);
+          const fallbackContent = this.generateFallbackContent(source, query);
           return {
             source: source.name,
-            content: `Error accessing ${source.name}. Please check the source directly.`,
-            confidence: 0.1,
+            content: `${source.name} is currently unavailable. ${fallbackContent}`,
+            confidence: 0.3,
             lastUpdated: new Date().toISOString(),
             url: source.url
           };
@@ -357,6 +371,17 @@ export class EnterpriseAIService {
       
       if (error.name === 'AbortError') {
         return `Request to ${new URL(url).hostname} timed out. Please try again later.`;
+      }
+      
+      // Handle specific HTTP errors with more helpful messages
+      if (error.message.includes('HTTP 520')) {
+        return `${new URL(url).hostname} server is experiencing issues. This is a temporary server error.`;
+      } else if (error.message.includes('HTTP 503')) {
+        return `${new URL(url).hostname} is temporarily unavailable for maintenance.`;
+      } else if (error.message.includes('HTTP 403')) {
+        return `Access to ${new URL(url).hostname} is restricted.`;
+      } else if (error.message.includes('HTTP 404')) {
+        return `The requested page on ${new URL(url).hostname} was not found.`;
       }
       
       return `Unable to access ${new URL(url).hostname} at this time. Error: ${error.message}`;
@@ -456,6 +481,36 @@ export class EnterpriseAIService {
     
     // Return the most relevant sentences with proper formatting
     return relevantSentences.join('. ').trim() + '.';
+  }
+
+  // Generate fallback content when external sources are unavailable
+  private static generateFallbackContent(source: any, query: string): string {
+    const keywords = source.searchKeywords || [];
+    const category = source.category || 'General';
+    
+    // Create informative fallback based on source information
+    let fallbackInfo = `${source.name} is a ${category.toLowerCase()} information source`;
+    
+    if (source.description) {
+      fallbackInfo += ` that provides: ${source.description}`;
+    }
+    
+    if (keywords.length > 0) {
+      const relevantKeywords = keywords.filter((keyword: string) => 
+        query.toLowerCase().includes(keyword.toLowerCase()) ||
+        keyword.toLowerCase().includes(query.toLowerCase().split(' ')[0] || '')
+      );
+      
+      if (relevantKeywords.length > 0) {
+        fallbackInfo += ` The source covers topics including: ${relevantKeywords.join(', ')}.`;
+      } else {
+        fallbackInfo += ` Topics covered include: ${keywords.slice(0, 3).join(', ')}.`;
+      }
+    }
+    
+    fallbackInfo += ` You can visit their website directly at ${source.url} when it becomes available.`;
+    
+    return fallbackInfo;
   }
 
   // Get database results with proper access control - bypass for admin users
