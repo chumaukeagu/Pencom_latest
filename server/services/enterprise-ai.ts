@@ -226,23 +226,35 @@ export class EnterpriseAIService {
       // Filter sources based on query relevance using keywords
       const relevantSources = accessibleSources.filter(source => {
         const queryLower = query.toLowerCase();
+        const queryWords = queryLower.split(/\s+/);
         const keywords = source.searchKeywords || [];
         
-        // Check if any search keywords match the query
-        const hasKeywordMatch = keywords.some(keyword => 
-          queryLower.includes(keyword.toLowerCase()) ||
-          keyword.toLowerCase().includes(queryLower.split(' ')[0]?.toLowerCase() || '')
+        // Check if any search keywords match the query (very precise matching)
+        const hasKeywordMatch = keywords.some(keyword => {
+          const keywordLower = keyword.toLowerCase();
+          
+          // Only match if exact keyword is found or if it's a meaningful substring
+          return queryWords.some(word => word === keywordLower) ||
+                 (queryLower.includes(keywordLower) && keywordLower.length > 4);
+        });
+        
+        // Check if source name is explicitly mentioned (very strict)
+        const sourceNameWords = source.name.toLowerCase().split(/\s+/);
+        const hasNameMatch = sourceNameWords.some(sourceName => 
+          queryWords.some(queryWord => 
+            queryWord === sourceName && sourceName.length > 3
+          )
         );
         
-        // Also check if source name or category is mentioned in query
-        const hasNameMatch = queryLower.includes(source.name.toLowerCase()) ||
-                           (source.category && queryLower.includes(source.category.toLowerCase()));
+        // Check if category is explicitly mentioned
+        const hasCategoryMatch = source.category && 
+          queryWords.some(word => word === source.category.toLowerCase());
         
-        const isRelevant = hasKeywordMatch || hasNameMatch;
+        const isRelevant = hasKeywordMatch || hasNameMatch || hasCategoryMatch;
         
         // Log filtering decisions for debugging
         if (isRelevant) {
-          console.log(`External source ${source.name} is relevant to query: "${query}"`);
+          console.log(`External source ${source.name} is relevant to query: "${query}" - Keywords: ${keywords.join(', ')}`);
         }
         
         return isRelevant;
