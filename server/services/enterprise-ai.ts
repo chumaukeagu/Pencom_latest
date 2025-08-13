@@ -248,7 +248,7 @@ export class EnterpriseAIService {
         
         // Check if category is explicitly mentioned
         const hasCategoryMatch = source.category && 
-          queryWords.some(word => word === source.category.toLowerCase());
+          queryWords.some(word => word === source.category?.toLowerCase());
         
         const isRelevant = hasKeywordMatch || hasNameMatch || hasCategoryMatch;
         
@@ -268,12 +268,28 @@ export class EnterpriseAIService {
       
       console.log(`Found ${relevantSources.length} relevant external sources for query: "${query}"`);
 
-      // For now, return simulated external data for relevant sources only
-      const externalData = relevantSources.map(source => ({
-        source: source.name,
-        content: `External data from ${source.name}: Relevant information for query "${query.substring(0, 50)}..."`,
-        confidence: 0.8,
-        lastUpdated: new Date().toISOString()
+      // Fetch real data from relevant external sources
+      const externalData = await Promise.all(relevantSources.map(async (source) => {
+        try {
+          // Use web_fetch to get real content from the source URL
+          const content = await this.fetchRealWebContent(source.url, query);
+          return {
+            source: source.name,
+            content: content || `Unable to fetch current data from ${source.name}`,
+            confidence: content ? 0.9 : 0.3,
+            lastUpdated: new Date().toISOString(),
+            url: source.url
+          };
+        } catch (error) {
+          console.error(`Error fetching from ${source.name}:`, error);
+          return {
+            source: source.name,
+            content: `Error accessing ${source.name}. Please check the source directly.`,
+            confidence: 0.1,
+            lastUpdated: new Date().toISOString(),
+            url: source.url
+          };
+        }
       }));
       
       return externalData;
@@ -281,6 +297,165 @@ export class EnterpriseAIService {
       console.error("Error fetching external data:", error);
       return [];
     }
+  }
+
+  // Fetch real web content from external sources
+  private static async fetchRealWebContent(url: string, query: string): Promise<string> {
+    try {
+      console.log(`Attempting to fetch real content from: ${url}`);
+      
+      // Create abort controller for timeout
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000); // 15 second timeout
+      
+      const response = await fetch(url, {
+        signal: controller.signal,
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
+          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
+          'Accept-Language': 'en-US,en;q=0.5',
+          'Accept-Encoding': 'gzip, deflate, br',
+          'DNT': '1',
+          'Connection': 'keep-alive',
+          'Upgrade-Insecure-Requests': '1',
+        },
+      });
+
+      clearTimeout(timeoutId);
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+
+      const html = await response.text();
+      console.log(`Successfully fetched ${html.length} characters from ${url}`);
+      
+      // Extract meaningful content from HTML
+      const textContent = this.extractTextFromHTML(html);
+      
+      if (!textContent || textContent.length < 50) {
+        console.log(`Insufficient content extracted from ${url}`);
+        return `Content from ${url} could not be properly extracted or is too short.`;
+      }
+      
+      // Filter content relevant to the query
+      const relevantContent = this.extractRelevantContent(textContent, query);
+      
+      // Return relevant content or a reasonable excerpt
+      if (relevantContent.length > 0) {
+        console.log(`Found ${relevantContent.length} characters of relevant content from ${url}`);
+        return relevantContent;
+      } else {
+        // Return a meaningful excerpt from the beginning
+        const excerpt = textContent.substring(0, 800).trim();
+        console.log(`No query-specific content found, returning excerpt from ${url}`);
+        return `Content from ${new URL(url).hostname}: ${excerpt}${textContent.length > 800 ? '...' : ''}`;
+      }
+      
+    } catch (error: any) {
+      console.error(`Error fetching web content from ${url}:`, error.message);
+      
+      if (error.name === 'AbortError') {
+        return `Request to ${new URL(url).hostname} timed out. Please try again later.`;
+      }
+      
+      return `Unable to access ${new URL(url).hostname} at this time. Error: ${error.message}`;
+    }
+  }
+
+  // Extract text content from HTML using cheerio for better parsing
+  private static extractTextFromHTML(html: string): string {
+    try {
+      // Use cheerio for better HTML parsing (already installed in dependencies)
+      const cheerio = require('cheerio');
+      const $ = cheerio.load(html);
+      
+      // Remove script, style, nav, header, footer tags
+      $('script, style, nav, header, footer, .nav, .menu, .sidebar').remove();
+      
+      // Focus on main content areas
+      const contentSelectors = [
+        'main',
+        '.content',
+        '.main-content', 
+        'article',
+        '.article-content',
+        '#content',
+        '.post-content',
+        '.entry-content',
+        '.page-content'
+      ];
+      
+      let extractedText = '';
+      
+      // Try to find main content first
+      for (const selector of contentSelectors) {
+        const content = $(selector);
+        if (content.length > 0) {
+          extractedText = content.text();
+          break;
+        }
+      }
+      
+      // If no main content found, extract from body
+      if (!extractedText) {
+        extractedText = $('body').text();
+      }
+      
+      // Clean up whitespace and return
+      return extractedText.replace(/\s+/g, ' ').trim();
+      
+    } catch (error) {
+      console.error('Error parsing HTML with cheerio:', error);
+      
+      // Fallback to regex-based extraction
+      let text = html.replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '');
+      text = text.replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '');
+      text = text.replace(/<[^>]*>/g, ' ');
+      text = text.replace(/\s+/g, ' ').trim();
+      
+      return text;
+    }
+  }
+
+  // Extract content relevant to the query
+  private static extractRelevantContent(text: string, query: string): string {
+    const queryWords = query.toLowerCase().split(/\s+/).filter(word => word.length > 3);
+    const sentences = text.split(/[.!?]+/).map(s => s.trim()).filter(s => s.length > 20);
+    
+    // Score sentences based on query word matches
+    const scoredSentences = sentences.map(sentence => {
+      const sentenceLower = sentence.toLowerCase();
+      let score = 0;
+      
+      queryWords.forEach(word => {
+        // Exact word match gets higher score
+        const wordRegex = new RegExp(`\\b${word}\\b`, 'gi');
+        const exactMatches = (sentenceLower.match(wordRegex) || []).length;
+        score += exactMatches * 3;
+        
+        // Partial match gets lower score
+        if (sentenceLower.includes(word)) {
+          score += 1;
+        }
+      });
+      
+      return { sentence, score };
+    });
+    
+    // Sort by score and get top relevant sentences
+    const relevantSentences = scoredSentences
+      .filter(item => item.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 5)
+      .map(item => item.sentence);
+    
+    if (relevantSentences.length === 0) {
+      return '';
+    }
+    
+    // Return the most relevant sentences with proper formatting
+    return relevantSentences.join('. ').trim() + '.';
   }
 
   // Get database results with proper access control - bypass for admin users
