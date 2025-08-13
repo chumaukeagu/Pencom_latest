@@ -33,6 +33,8 @@ import {
   Eye,
   Brain
 } from "lucide-react";
+import UnifiedLayout from "@/components/unified-layout";
+import { useI18n } from "@/lib/i18n";
 
 interface DatabaseSource {
   table: string;
@@ -84,6 +86,7 @@ interface DataHealth {
 export default function DataIntegrationManagement() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { t } = useI18n();
   
   const [selectedSources, setSelectedSources] = useState<string[]>([]);
   const [queryType, setQueryType] = useState<'database' | 'documents' | 'combined'>('combined');
@@ -337,14 +340,19 @@ export default function DataIntegrationManagement() {
   };
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">Data Integration Management</h1>
-          <p className="text-muted-foreground mt-2">
-            Fetch, analyze, and summarize data from internal databases and document sources
-          </p>
-        </div>
+    <UnifiedLayout title={t('dataIntegration.title', 'Data Integration Management')}>
+      <div className="p-6">
+        <div className="max-w-6xl mx-auto space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900 flex items-center">
+                <Database className="h-6 w-6 mr-2" />
+                {t('dataIntegration.title', 'Data Integration Management')}
+              </h1>
+              <p className="text-gray-600 mt-1">
+                {t('dataIntegration.description', 'Fetch, analyze, and summarize data from internal databases and document sources')}
+              </p>
+            </div>
         <div className="flex gap-2">
           <Dialog open={showAdvancedQuery} onOpenChange={setShowAdvancedQuery}>
             <DialogTrigger asChild>
@@ -777,6 +785,8 @@ export default function DataIntegrationManagement() {
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+        </div>
+      </div>
+    </UnifiedLayout>
   );
 }

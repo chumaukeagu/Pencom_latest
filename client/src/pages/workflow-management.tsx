@@ -11,6 +11,8 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Play, Pause, Settings, Plus, Clock, CheckCircle, XCircle, AlertCircle } from "lucide-react";
+import UnifiedLayout from "@/components/unified-layout";
+import { useI18n } from "@/lib/i18n";
 
 interface Workflow {
   id: number;
@@ -46,6 +48,7 @@ export default function WorkflowManagement() {
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { t } = useI18n();
 
   const { data: workflows, isLoading } = useQuery<Workflow[]>({
     queryKey: ["/api/workflows"],
@@ -211,12 +214,19 @@ export default function WorkflowManagement() {
   }
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Workflow Management</h1>
-          <p className="text-gray-600">Automate business processes and approvals</p>
-        </div>
+    <UnifiedLayout title={t('workflowManagement.title', 'Workflow Management')}>
+      <div className="p-6">
+        <div className="max-w-6xl mx-auto space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900 flex items-center">
+                <Settings className="h-6 w-6 mr-2" />
+                {t('workflowManagement.title', 'Workflow Management')}
+              </h1>
+              <p className="text-gray-600 mt-1">
+                {t('workflowManagement.description', 'Automate business processes and approvals')}
+              </p>
+            </div>
         <div className="flex gap-2">
           <Button onClick={createDefaultWorkflowsMutation.mutate} variant="outline">
             Create Default Workflows
@@ -411,6 +421,8 @@ export default function WorkflowManagement() {
           </CardContent>
         </Card>
       )}
-    </div>
+        </div>
+      </div>
+    </UnifiedLayout>
   );
 }

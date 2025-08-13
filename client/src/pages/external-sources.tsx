@@ -15,6 +15,8 @@ import { z } from 'zod';
 import { Plus, Edit, Trash2, ExternalLink, Globe } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
+import UnifiedLayout from '@/components/unified-layout';
+import { useI18n } from '@/lib/i18n';
 
 interface ExternalDataSource {
   id: string;
@@ -42,6 +44,7 @@ export default function ExternalSources() {
   const [editingSource, setEditingSource] = useState<ExternalDataSource | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { t } = useI18n();
 
   const { data: sources, isLoading } = useQuery({
     queryKey: ['/api/external-sources'],
@@ -168,14 +171,19 @@ export default function ExternalSources() {
   }
 
   return (
-    <div className="p-8 space-y-8 max-w-7xl mx-auto">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">External Data Sources</h1>
-          <p className="text-muted-foreground mt-2">
-            Manage external websites and data sources for AI responses
-          </p>
-        </div>
+    <UnifiedLayout title={t('externalSources.title', 'External Data Sources')}>
+      <div className="p-6">
+        <div className="max-w-6xl mx-auto space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900 flex items-center">
+                <Globe className="h-6 w-6 mr-2" />
+                {t('externalSources.title', 'External Data Sources')}
+              </h1>
+              <p className="text-gray-600 mt-1">
+                {t('externalSources.description', 'Manage external websites and data sources for AI responses')}
+              </p>
+            </div>
         <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
           <DialogTrigger asChild>
             <Button>
@@ -456,6 +464,8 @@ export default function ExternalSources() {
           </Form>
         </DialogContent>
       </Dialog>
-    </div>
+        </div>
+      </div>
+    </UnifiedLayout>
   );
 }
