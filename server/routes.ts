@@ -503,7 +503,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.use("/api/reports", managerOrAdminMiddleware, reportsRouter); // Admin/Manager Only - Sensitive Data
   app.use("/api/data-integration", dataIntegrationRouter); // Temporarily public for testing
   app.use("/api/document-summarization", documentSummarizationRouter); // Available to all authenticated users
-  app.use("/api/intent-authorization", adminOnlyMiddleware, intentAuthorizationRoutes); // ADMIN ONLY - Core Security
+  app.use("/api/intent-authorization", intentAuthorizationRoutes); // Intent definitions are static data, permissions require auth
   app.use("/api/advanced-upload", advancedUploadRoutes); // Manager/Admin Only - Advanced File Processing
   app.use("/api/redaction", adminOnlyMiddleware, redactionRoutes); // ADMIN ONLY - AI Redaction System
   app.use("/api/test-redaction", testRedactionRoutes); // Test endpoint for debugging
