@@ -44,6 +44,7 @@ export default function UnifiedSidebar({ currentConversationId, onMobileClose }:
   const permissions = useRoleAccess();
   const { t } = useI18n();
   const [expandedSections, setExpandedSections] = useState<string[]>(['main', 'admin']);
+  const [expandedSubSections, setExpandedSubSections] = useState<string[]>(['data_management']);
 
   const { data: conversations = [] } = useQuery<Conversation[]>({
     queryKey: ["/api/conversations"],
@@ -54,6 +55,14 @@ export default function UnifiedSidebar({ currentConversationId, onMobileClose }:
       prev.includes(section) 
         ? prev.filter(s => s !== section)
         : [...prev, section]
+    );
+  };
+
+  const toggleSubSection = (subSection: string) => {
+    setExpandedSubSections(prev => 
+      prev.includes(subSection) 
+        ? prev.filter(s => s !== subSection)
+        : [...prev, subSection]
     );
   };
 
@@ -105,8 +114,9 @@ export default function UnifiedSidebar({ currentConversationId, onMobileClose }:
       ]
     },
     {
-      id: 'data_integration',
-      name: t('nav.group.dataIntegration', 'Data & Integration'),
+      id: 'data_management',
+      name: t('nav.group.dataManagement', 'Data Management'),
+      isCollapsible: true,
       items: [
         ...(permissions.canAccessAdmin ? [
           { name: t('nav.externalSources', 'External Sources'), href: '/external-sources', icon: Globe },
@@ -221,25 +231,63 @@ export default function UnifiedSidebar({ currentConversationId, onMobileClose }:
                     
                     return (
                       <div key={group.id} className="space-y-1">
-                        <div className="px-2 py-1 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                          {group.name}
-                        </div>
-                        {group.items.map((item) => (
-                          <Link key={item.href} href={item.href}>
-                            <Button
-                              variant={isActive(item.href) ? "default" : "ghost"}
-                              className={`w-full justify-start ${
-                                isActive(item.href) 
-                                  ? 'bg-blue-50 text-blue-700 border-blue-200' 
-                                  : 'text-gray-700 hover:bg-gray-50'
-                              }`}
-                              onClick={() => onMobileClose?.()}
+                        {group.isCollapsible ? (
+                          <>
+                            <div 
+                              className="px-2 py-1 text-xs font-semibold text-gray-500 uppercase tracking-wider cursor-pointer flex items-center justify-between hover:text-gray-700"
+                              onClick={() => toggleSubSection(group.id)}
                             >
-                              <item.icon className="mr-2 h-4 w-4" />
-                              {item.name}
-                            </Button>
-                          </Link>
-                        ))}
+                              <span>{group.name}</span>
+                              <ChevronRight 
+                                className={`h-3 w-3 transition-transform ${
+                                  expandedSubSections.includes(group.id) ? 'rotate-90' : ''
+                                }`} 
+                              />
+                            </div>
+                            {expandedSubSections.includes(group.id) && (
+                              <div className="pl-2 space-y-1">
+                                {group.items.map((item) => (
+                                  <Link key={item.href} href={item.href}>
+                                    <Button
+                                      variant={isActive(item.href) ? "default" : "ghost"}
+                                      className={`w-full justify-start ${
+                                        isActive(item.href) 
+                                          ? 'bg-blue-50 text-blue-700 border-blue-200' 
+                                          : 'text-gray-700 hover:bg-gray-50'
+                                      }`}
+                                      onClick={() => onMobileClose?.()}
+                                    >
+                                      <item.icon className="mr-2 h-4 w-4" />
+                                      {item.name}
+                                    </Button>
+                                  </Link>
+                                ))}
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          <>
+                            <div className="px-2 py-1 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                              {group.name}
+                            </div>
+                            {group.items.map((item) => (
+                              <Link key={item.href} href={item.href}>
+                                <Button
+                                  variant={isActive(item.href) ? "default" : "ghost"}
+                                  className={`w-full justify-start ${
+                                    isActive(item.href) 
+                                      ? 'bg-blue-50 text-blue-700 border-blue-200' 
+                                      : 'text-gray-700 hover:bg-gray-50'
+                                  }`}
+                                  onClick={() => onMobileClose?.()}
+                                >
+                                  <item.icon className="mr-2 h-4 w-4" />
+                                  {item.name}
+                                </Button>
+                              </Link>
+                            ))}
+                          </>
+                        )}
                       </div>
                     );
                   })}

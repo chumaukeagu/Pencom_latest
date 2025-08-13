@@ -12,11 +12,11 @@ Preferred communication style: Simple, everyday language.
 - ✅ **Authentication Working**: All user accounts operational with secure login system
 - ✅ **Database Schema Complete**: All RBAC and onboarding tables properly configured
 - ✅ **User Management Feature**: Complete CRUD operations for users, roles, and permissions with modern UI
-- ✅ **Professional Navigation Structure**: Administration menu professionally organized into 5 logical groups:
+- ✅ **Professional Navigation Structure**: Administration menu professionally organized with collapsible sub-categories:
   - Overview & Analytics (Dashboard, Reports)
   - User Management (User Management, Intent Authorization)
   - Security & Privacy (Security Settings, AI Redaction)
-  - Data & Integration (External Sources, Database Sources, Data Integration)
+  - **Data Management** ↩️ (Collapsible sub-category with External Sources, Database Sources, Data Integration)
   - Automation & Workflows (Integration Management, Workflow Management)
 
 ## System Architecture
