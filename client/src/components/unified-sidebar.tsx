@@ -24,7 +24,9 @@ import {
   Building,
   Users,
   Plus,
-  ChevronRight
+  ChevronRight,
+  UserCheck,
+  Server
 } from "lucide-react";
 import type { Conversation } from "@shared/schema";
 import logoPath from "@assets/PenComlogo_1752146298998.png";
@@ -66,22 +68,63 @@ export default function UnifiedSidebar({ currentConversationId, onMobileClose }:
     { name: t('nav.faq', 'FAQ'), href: '/faq', icon: HelpCircle },
   ];
 
-  // Admin navigation items
-  const adminNavigation = [
-    ...(permissions.canAccessAdmin ? [
-      { name: t('nav.dashboard', 'Dashboard'), href: '/admin-dashboard', icon: BarChart3 },
-      { name: t('nav.security', 'Security Settings'), href: '/security-settings', icon: Shield },
-      { name: t('nav.redaction', 'AI Redaction'), href: '/redaction-management', icon: Lock },
-      { name: t('nav.intentAuth', 'Intent Authorization'), href: '/intent-authorization', icon: Shield },
-      { name: t('nav.externalSources', 'External Sources'), href: '/external-sources', icon: Globe },
-      { name: t('nav.databaseSources', 'Database Sources'), href: '/database-sources', icon: Database },
-      { name: t('nav.integrations', 'Integration Management'), href: '/integration-management', icon: GitMerge },
-      { name: t('nav.dataIntegration', 'Data Integration'), href: '/data-integration-management', icon: Settings },
-      { name: t('nav.workflows', 'Workflow Management'), href: '/workflow-management', icon: Workflow },
-    ] : []),
-    ...(permissions.canAccessReports ? [
-      { name: t('nav.reports', 'Reports'), href: '/reports-management', icon: FileBarChart }
-    ] : []),
+  // Admin navigation organized into professional groups
+  const adminGroups = [
+    {
+      id: 'overview',
+      name: t('nav.group.overview', 'Overview & Analytics'),
+      items: [
+        ...(permissions.canAccessAdmin ? [
+          { name: t('nav.dashboard', 'Dashboard'), href: '/admin-dashboard', icon: BarChart3 },
+        ] : []),
+        ...(permissions.canAccessReports ? [
+          { name: t('nav.reports', 'Reports'), href: '/reports-management', icon: FileBarChart }
+        ] : []),
+      ]
+    },
+    {
+      id: 'user_management',
+      name: t('nav.group.userManagement', 'User Management'),
+      items: [
+        ...(permissions.canManageUsers ? [
+          { name: t('nav.userManagement', 'User Management'), href: '/user-management', icon: Users },
+        ] : []),
+        ...(permissions.canAccessAdmin ? [
+          { name: t('nav.intentAuth', 'Intent Authorization'), href: '/intent-authorization', icon: UserCheck },
+        ] : []),
+      ]
+    },
+    {
+      id: 'security',
+      name: t('nav.group.security', 'Security & Privacy'),
+      items: [
+        ...(permissions.canAccessAdmin ? [
+          { name: t('nav.security', 'Security Settings'), href: '/security-settings', icon: Shield },
+          { name: t('nav.redaction', 'AI Redaction'), href: '/redaction-management', icon: Lock },
+        ] : []),
+      ]
+    },
+    {
+      id: 'data_integration',
+      name: t('nav.group.dataIntegration', 'Data & Integration'),
+      items: [
+        ...(permissions.canAccessAdmin ? [
+          { name: t('nav.externalSources', 'External Sources'), href: '/external-sources', icon: Globe },
+          { name: t('nav.databaseSources', 'Database Sources'), href: '/database-sources', icon: Database },
+          { name: t('nav.dataIntegration', 'Data Integration'), href: '/data-integration-management', icon: Server },
+        ] : []),
+      ]
+    },
+    {
+      id: 'automation',
+      name: t('nav.group.automation', 'Automation & Workflows'),
+      items: [
+        ...(permissions.canAccessAdmin ? [
+          { name: t('nav.integrations', 'Integration Management'), href: '/integration-management', icon: GitMerge },
+          { name: t('nav.workflows', 'Workflow Management'), href: '/workflow-management', icon: Workflow },
+        ] : []),
+      ]
+    }
   ];
 
   const recentConversations = conversations.slice(0, 5);
@@ -155,7 +198,7 @@ export default function UnifiedSidebar({ currentConversationId, onMobileClose }:
           </div>
 
           {/* Admin Navigation */}
-          {adminNavigation.length > 0 && (
+          {adminGroups.some(group => group.items.length > 0) && (
             <div>
               <Separator className="mb-4" />
               <div 
@@ -172,23 +215,34 @@ export default function UnifiedSidebar({ currentConversationId, onMobileClose }:
                 />
               </div>
               {expandedSections.includes('admin') && (
-                <nav className="space-y-1">
-                  {adminNavigation.map((item) => (
-                    <Link key={item.href} href={item.href}>
-                      <Button
-                        variant={isActive(item.href) ? "default" : "ghost"}
-                        className={`w-full justify-start ${
-                          isActive(item.href) 
-                            ? 'bg-blue-50 text-blue-700 border-blue-200' 
-                            : 'text-gray-700 hover:bg-gray-50'
-                        }`}
-                        onClick={() => onMobileClose?.()}
-                      >
-                        <item.icon className="mr-2 h-4 w-4" />
-                        {item.name}
-                      </Button>
-                    </Link>
-                  ))}
+                <nav className="space-y-4">
+                  {adminGroups.map((group) => {
+                    if (group.items.length === 0) return null;
+                    
+                    return (
+                      <div key={group.id} className="space-y-1">
+                        <div className="px-2 py-1 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                          {group.name}
+                        </div>
+                        {group.items.map((item) => (
+                          <Link key={item.href} href={item.href}>
+                            <Button
+                              variant={isActive(item.href) ? "default" : "ghost"}
+                              className={`w-full justify-start ${
+                                isActive(item.href) 
+                                  ? 'bg-blue-50 text-blue-700 border-blue-200' 
+                                  : 'text-gray-700 hover:bg-gray-50'
+                              }`}
+                              onClick={() => onMobileClose?.()}
+                            >
+                              <item.icon className="mr-2 h-4 w-4" />
+                              {item.name}
+                            </Button>
+                          </Link>
+                        ))}
+                      </div>
+                    );
+                  })}
                 </nav>
               )}
             </div>
