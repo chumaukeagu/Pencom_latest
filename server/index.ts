@@ -55,14 +55,49 @@ app.use((req, res, next) => {
 
     console.log('Environment variables validated successfully');
 
-    // Initialize database with sample data
-    await initializeDatabase();
-    await initializeEnterpriseDatabase();
-    await initializeIntentPermissions();
-    await initializeUserPasswords();
-    await initializeRBAC();
+    // Initialize database with error handling
+    try {
+      console.log('Initializing database...');
+      await initializeDatabase();
+      console.log('✓ Basic database initialized');
+    } catch (error) {
+      console.error('Database initialization failed:', error instanceof Error ? error.message : String(error));
+    }
 
-    await initializeOnboardingTables();
+    try {
+      await initializeRBAC();
+      console.log('✓ RBAC system initialized');
+    } catch (error) {
+      console.error('RBAC initialization failed:', error instanceof Error ? error.message : String(error));
+    }
+
+    try {
+      await initializeUserPasswords();
+      console.log('✓ User passwords initialized');
+    } catch (error) {
+      console.error('User passwords initialization failed:', error instanceof Error ? error.message : String(error));
+    }
+
+    try {
+      await initializeIntentPermissions();
+      console.log('✓ Intent permissions initialized');
+    } catch (error) {
+      console.error('Intent permissions initialization failed:', error instanceof Error ? error.message : String(error));
+    }
+
+    try {
+      await initializeEnterpriseDatabase();
+      console.log('✓ Enterprise database initialized');
+    } catch (error) {
+      console.error('Enterprise database initialization failed:', error instanceof Error ? error.message : String(error));
+    }
+
+    try {
+      await initializeOnboardingTables();
+      console.log('✓ Onboarding tables initialized');
+    } catch (error) {
+      console.error('Onboarding initialization failed:', error instanceof Error ? error.message : String(error));
+    }
 
     const server = await registerRoutes(app);
 
