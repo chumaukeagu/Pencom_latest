@@ -29,7 +29,8 @@ import {
   Settings,
   Zap
 } from "lucide-react";
-import logoPath from "@assets/PenComlogo_1752146298998.png";
+import UnifiedLayout from "@/components/unified-layout";
+import { useI18n } from "@/lib/i18n";
 
 interface Document {
   id: number;
@@ -91,6 +92,7 @@ export default function DocumentSummarization() {
   const [activeTab, setActiveTab] = useState("documents");
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { t } = useI18n();
 
   // Fetch available documents
   const { data: documents = [], isLoading: documentsLoading } = useQuery({
@@ -226,15 +228,20 @@ export default function DocumentSummarization() {
   const displayedDocuments = searchQuery.length > 2 ? searchResults : documents;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      {/* PenCom Logo and Header */}
-      <div className="text-center mb-8">
-        <div className="flex justify-center mb-4">
-          <img src={logoPath} alt="PenCom Logo" className="h-16 w-auto" />
-        </div>
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">Document Summarization</h1>
-        <p className="text-gray-600">AI-powered document analysis and summarization for PenCom</p>
-      </div>
+    <UnifiedLayout title={t('documentSummarization.title', 'Document Summarization')}>
+      <div className="p-6">
+        <div className="max-w-6xl mx-auto space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900 flex items-center">
+                <FileText className="h-6 w-6 mr-2" />
+                {t('documentSummarization.title', 'Document Summarization')}
+              </h1>
+              <p className="text-gray-600 mt-1">
+                {t('documentSummarization.description', 'AI-powered document analysis and summarization')}
+              </p>
+            </div>
+          </div>
 
       {/* Features and Status */}
       <div className="flex items-center justify-center gap-4 mb-6">
@@ -716,6 +723,8 @@ export default function DocumentSummarization() {
           )}
         </TabsContent>
       </Tabs>
-    </div>
+        </div>
+      </div>
+    </UnifiedLayout>
   );
 }
