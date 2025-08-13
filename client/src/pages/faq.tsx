@@ -6,8 +6,8 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Badge } from "@/components/ui/badge";
 import { HelpCircle, Search, MessageCircle, FileText, Calendar, Users } from "lucide-react";
 import { Link } from "wouter";
-import logoPath from "@assets/PenComlogo_1752146298998.png";
-import Footer from "@/components/footer";
+import UnifiedLayout from "@/components/unified-layout";
+import { useI18n } from "@/lib/i18n";
 
 interface FAQItem {
   id: string;
@@ -20,6 +20,7 @@ interface FAQItem {
 export default function FAQ() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const { t } = useI18n();
 
   const faqItems: FAQItem[] = [
     {
@@ -107,25 +108,20 @@ export default function FAQ() {
   const categories = Array.from(new Set(faqItems.map(item => item.category)));
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <div className="container mx-auto p-6 space-y-6 flex-1">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-3">
-          <HelpCircle className="h-6 w-6 text-primary" />
-          <h1 className="text-3xl font-bold">Frequently Asked Questions</h1>
-        </div>
-        <Link href="/" className="flex items-center space-x-3 hover:opacity-80 transition-opacity">
-          <img 
-            src={logoPath} 
-            alt="National Pension Commission" 
-            className="w-16 h-16 object-contain"
-          />
-          <div>
-            <h2 className="text-lg font-semibold text-foreground">PenCom HR Assistant</h2>
-            <p className="text-sm text-muted-foreground">Policy & Support</p>
+    <UnifiedLayout title={t('faq.title', 'Frequently Asked Questions')}>
+      <div className="p-6">
+        <div className="max-w-6xl mx-auto space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900 flex items-center">
+                <HelpCircle className="h-6 w-6 mr-2" />
+                {t('faq.title', 'Frequently Asked Questions')}
+              </h1>
+              <p className="text-gray-600 mt-1">
+                {t('faq.description', 'Get answers to common questions about PenCom policies and procedures')}
+              </p>
+            </div>
           </div>
-        </Link>
-      </div>
 
       {/* Search and Filter */}
       <Card>
@@ -306,8 +302,8 @@ export default function FAQ() {
           </div>
         </CardContent>
       </Card>
+        </div>
       </div>
-      <Footer />
-    </div>
+    </UnifiedLayout>
   );
 }

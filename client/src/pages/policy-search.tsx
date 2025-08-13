@@ -9,8 +9,8 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Link } from "wouter";
-import logoPath from "@assets/PenComlogo_1752146298998.png";
-import Footer from "@/components/footer";
+import UnifiedLayout from "@/components/unified-layout";
+import { useI18n } from "@/lib/i18n";
 
 interface Policy {
   id: number;
@@ -25,6 +25,7 @@ interface Policy {
 export default function PolicySearch() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const { t } = useI18n();
 
   const { data: policies = [], isLoading } = useQuery<Policy[]>({
     queryKey: ["/api/policies"],
@@ -44,25 +45,20 @@ export default function PolicySearch() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <div className="container mx-auto p-6 space-y-6 flex-1">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <Search className="h-6 w-6 text-primary" />
-            <h1 className="text-3xl font-bold">Policy Search</h1>
-          </div>
-          <Link href="/" className="flex items-center space-x-3 hover:opacity-80 transition-opacity">
-            <img 
-              src={logoPath} 
-              alt="National Pension Commission" 
-              className="w-16 h-16 object-contain"
-            />
+    <UnifiedLayout title={t('policySearch.title', 'Policy Search')}>
+      <div className="p-6">
+        <div className="max-w-6xl mx-auto space-y-6">
+          <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-lg font-semibold text-foreground">PenCom HR Assistant</h2>
-              <p className="text-sm text-muted-foreground">Policy & Support</p>
+              <h1 className="text-2xl font-bold text-gray-900 flex items-center">
+                <Search className="h-6 w-6 mr-2" />
+                {t('policySearch.title', 'Policy Search')}
+              </h1>
+              <p className="text-gray-600 mt-1">
+                {t('policySearch.description', 'Search and explore policy documents')}
+              </p>
             </div>
-          </Link>
-        </div>
+          </div>
 
         {/* Search Controls */}
         <Card>
@@ -204,8 +200,8 @@ export default function PolicySearch() {
           </ScrollArea>
         </CardContent>
       </Card>
+        </div>
       </div>
-      <Footer />
-    </div>
+    </UnifiedLayout>
   );
 }
