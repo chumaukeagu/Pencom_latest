@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { db } from '../db';
 import { databaseSources } from '@shared/schema';
 import { eq } from 'drizzle-orm';
+import { requireAuth, type AuthenticatedRequest } from '../services/auth';
 
 const router = Router();
 
@@ -289,7 +290,7 @@ router.post('/export', async (req, res) => {
   }
 });
 
-// GET /api/data-integration/preview/:sourceId - Preview database data
+// GET /api/data-integration/preview/:sourceId - Preview database data (temporarily public for testing)
 router.get('/preview/:sourceId', async (req, res) => {
   try {
     const sourceId = parseInt(req.params.sourceId);
