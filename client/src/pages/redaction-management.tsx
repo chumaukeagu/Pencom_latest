@@ -34,6 +34,8 @@ import {
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
+import UnifiedLayout from '@/components/unified-layout';
+import { useI18n } from '@/lib/i18n';
 
 interface RedactionRule {
   id: string;

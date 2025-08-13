@@ -13,7 +13,8 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Plus, Settings, TestTube, AlertCircle, CheckCircle, Globe, MessageSquare, Calendar, FileText } from "lucide-react";
 import { Link } from "wouter";
-import logoPath from "@assets/PenComlogo_1752146298998.png";
+import UnifiedLayout from "@/components/unified-layout";
+import { useI18n } from "@/lib/i18n";
 
 interface Integration {
   id: number;
@@ -43,6 +44,7 @@ export default function IntegrationManagement() {
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { t } = useI18n();
 
   const { data: integrations, isLoading } = useQuery<Integration[]>({
     queryKey: ["/api/integrations"],
@@ -260,28 +262,26 @@ export default function IntegrationManagement() {
   }
 
   return (
-    <div className="p-8 space-y-8 max-w-7xl mx-auto">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-4">
-          <Link href="/">
-            <img 
-              src={logoPath} 
-              alt="PenCom" 
-              className="h-36 w-36 object-contain cursor-pointer hover:opacity-80 transition-opacity"
-            />
-          </Link>
-          <div>
-            <h1 className="text-3xl font-bold">Integration Management</h1>
-            <p className="text-gray-600">Connect and manage external systems</p>
-          </div>
-        </div>
-        <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
-          <DialogTrigger asChild>
-            <Button>
-              <Plus className="h-4 w-4 mr-2" />
-              Add Integration
-            </Button>
-          </DialogTrigger>
+    <UnifiedLayout title={t('integrationManagement.title', 'Integration Management')}>
+      <div className="p-6">
+        <div className="max-w-6xl mx-auto space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900 flex items-center">
+                <Settings className="h-6 w-6 mr-2" />
+                {t('integrationManagement.title', 'Integration Management')}
+              </h1>
+              <p className="text-gray-600 mt-1">
+                {t('integrationManagement.description', 'Connect and manage external systems')}
+              </p>
+            </div>
+            <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
+              <DialogTrigger asChild>
+                <Button>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Integration
+                </Button>
+              </DialogTrigger>
           <DialogContent className="max-w-2xl">
             <DialogHeader>
               <DialogTitle>Add New Integration</DialogTitle>
@@ -560,6 +560,8 @@ export default function IntegrationManagement() {
           </div>
         </CardContent>
       </Card>
-    </div>
+        </div>
+      </div>
+    </UnifiedLayout>
   );
 }

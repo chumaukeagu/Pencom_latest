@@ -5,6 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useQuery } from "@tanstack/react-query";
 import { Activity, Users, MessageSquare, AlertTriangle, Shield, TrendingUp } from "lucide-react";
+import UnifiedLayout from "@/components/unified-layout";
+import { useI18n } from "@/lib/i18n";
 
 interface AnalyticsData {
   totalUsers: number;
@@ -24,6 +26,7 @@ interface SecurityMetrics {
 
 export default function AdminDashboard() {
   const [selectedTimeRange, setSelectedTimeRange] = useState("7d");
+  const { t } = useI18n();
 
   const { data: analytics, isLoading: analyticsLoading } = useQuery<AnalyticsData>({
     queryKey: ["/api/analytics/real-time-metrics"],
@@ -45,34 +48,37 @@ export default function AdminDashboard() {
 
   if (analyticsLoading || securityLoading) {
     return (
-      <div className="p-8 space-y-8 max-w-7xl mx-auto">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold">Admin Dashboard</h1>
-            <p className="text-gray-600">Enterprise system monitoring and management</p>
+      <UnifiedLayout title={t('admin.dashboard', 'Admin Dashboard')}>
+        <div className="p-8 space-y-8 max-w-7xl mx-auto">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-3xl font-bold">{t('admin.dashboard', 'Admin Dashboard')}</h1>
+              <p className="text-gray-600">{t('admin.dashboardDescription', 'Enterprise system monitoring and management')}</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {[1, 2, 3, 4].map((i) => (
+              <Card key={i}>
+                <CardHeader className="pb-2">
+                  <div className="h-4 bg-gray-200 rounded animate-pulse"></div>
+                </CardHeader>
+                <CardContent>
+                  <div className="h-8 bg-gray-200 rounded animate-pulse"></div>
+                </CardContent>
+              </Card>
+            ))}
           </div>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {[1, 2, 3, 4].map((i) => (
-            <Card key={i}>
-              <CardHeader className="pb-2">
-                <div className="h-4 bg-gray-200 rounded animate-pulse"></div>
-              </CardHeader>
-              <CardContent>
-                <div className="h-8 bg-gray-200 rounded animate-pulse"></div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      </div>
+      </UnifiedLayout>
     );
   }
 
   return (
-    <div className="p-8 space-y-8 max-w-7xl mx-auto">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Admin Dashboard</h1>
+    <UnifiedLayout title={t('admin.dashboard', 'Admin Dashboard')}>
+      <div className="p-8 space-y-8 max-w-7xl mx-auto">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold">{t('admin.dashboard', 'Admin Dashboard')}</h1>
           <p className="text-gray-600">Enterprise system monitoring and management</p>
         </div>
         <div className="flex gap-2">
@@ -313,5 +319,6 @@ export default function AdminDashboard() {
         </TabsContent>
       </Tabs>
     </div>
+  </UnifiedLayout>
   );
 }

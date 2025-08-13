@@ -26,6 +26,8 @@ import {
   Clock,
   AlertTriangle
 } from "lucide-react";
+import UnifiedLayout from "@/components/unified-layout";
+import { useI18n } from "@/lib/i18n";
 
 interface ReportType {
   id: string;
@@ -70,6 +72,7 @@ interface ReportHistory {
 export default function ReportsManagement() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { t } = useI18n();
   const [selectedReportType, setSelectedReportType] = useState<string>("");
   const [dateRange, setDateRange] = useState({
     start: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
@@ -246,10 +249,19 @@ export default function ReportsManagement() {
   };
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">Reports Management</h1>
+    <UnifiedLayout title={t('reportsManagement.title', 'Reports Management')}>
+      <div className="p-6">
+        <div className="max-w-6xl mx-auto space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900 flex items-center">
+                <FileText className="h-6 w-6 mr-2" />
+                {t('reportsManagement.title', 'Reports Management')}
+              </h1>
+              <p className="text-gray-600 mt-1">
+                {t('reportsManagement.description', 'Generate and manage enterprise reports')}
+              </p>
+            </div>
           <p className="text-muted-foreground mt-2">
             Generate comprehensive reports and analytics from your enterprise data
           </p>
@@ -550,6 +562,7 @@ export default function ReportsManagement() {
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+        </div>
+    </UnifiedLayout>
   );
 }

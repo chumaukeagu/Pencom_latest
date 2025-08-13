@@ -11,9 +11,9 @@ import { Separator } from "@/components/ui/separator";
 import DocumentUpload from "@/components/document-upload";
 import DragDropZone from "@/components/drag-drop-zone";
 import { Link } from "wouter";
-import logoPath from "@assets/PenComlogo_1752146298998.png";
-import Footer from "@/components/footer";
+import UnifiedLayout from "@/components/unified-layout";
 import { useRoleAccess } from "@/hooks/use-role-access";
+import { useI18n } from "@/lib/i18n";
 
 interface Policy {
   id: number;
@@ -31,6 +31,7 @@ export default function DocumentLibrary() {
   const [showUpload, setShowUpload] = useState(false);
   const [showQuickUpload, setShowQuickUpload] = useState(false);
   const { canUploadDocuments, userRole } = useRoleAccess();
+  const { t } = useI18n();
 
   const { data: policies = [], isLoading, refetch } = useQuery<Policy[]>({
     queryKey: ["/api/policies"],
@@ -63,38 +64,33 @@ export default function DocumentLibrary() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <div className="container mx-auto p-6 space-y-6 flex-1">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <FileText className="h-6 w-6 text-primary" />
-            <h1 className="text-3xl font-bold">Document Library</h1>
+    <UnifiedLayout title={t('documentLibrary.title', 'Document Library')}>
+      <div className="p-6">
+        <div className="max-w-7xl mx-auto space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900 flex items-center">
+                <FileText className="h-6 w-6 mr-2" />
+                {t('documentLibrary.title', 'Document Library')}
+              </h1>
+              <p className="text-gray-600 mt-1">
+                {t('documentLibrary.description', 'Manage and access enterprise documents')}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              {canUploadDocuments ? (
+                <Button onClick={() => setShowUpload(true)}>
+                  <Upload className="h-4 w-4 mr-2" />
+                  {t('documentLibrary.upload', 'Upload Document')}
+                </Button>
+              ) : (
+                <Button disabled variant="outline" className="opacity-50">
+                  <Lock className="h-4 w-4 mr-2" />
+                  {t('documentLibrary.uploadRestricted', 'Upload Restricted')}
+                </Button>
+              )}
+            </div>
           </div>
-          <div className="flex items-center space-x-4">
-            {canUploadDocuments ? (
-              <Button onClick={() => setShowUpload(true)}>
-                <Upload className="h-4 w-4 mr-2" />
-                Upload Document
-              </Button>
-            ) : (
-              <Button disabled variant="outline" className="opacity-50">
-                <Lock className="h-4 w-4 mr-2" />
-                Upload Restricted
-              </Button>
-            )}
-            <Link href="/" className="flex items-center space-x-3 hover:opacity-80 transition-opacity">
-              <img 
-                src={logoPath} 
-                alt="National Pension Commission" 
-                className="w-16 h-16 object-contain"
-              />
-              <div>
-                <h2 className="text-lg font-semibold text-foreground">PenCom HR Assistant</h2>
-                <p className="text-sm text-muted-foreground">Policy & Support</p>
-              </div>
-            </Link>
-          </div>
-        </div>
 
         {/* Manager Restriction Notice */}
         {!canUploadDocuments && (
@@ -284,15 +280,15 @@ export default function DocumentLibrary() {
         </CardContent>
       </Card>
 
-      {/* Upload Dialog */}
-      {showUpload && (
-        <DocumentUpload
-          onClose={() => setShowUpload(false)}
-          onUpload={handleUploadComplete}
-        />
-      )}
+          {/* Upload Dialog */}
+          {showUpload && (
+            <DocumentUpload
+              onClose={() => setShowUpload(false)}
+              onUpload={handleUploadComplete}
+            />
+          )}
+        </div>
       </div>
-      <Footer />
-    </div>
+    </UnifiedLayout>
   );
 }

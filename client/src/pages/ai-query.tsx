@@ -9,7 +9,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Brain, Sparkles, Search, BarChart3, Database, Clock, Info } from "lucide-react";
-import logoPath from "@assets/PenComlogo_1752146298998.png";
+import UnifiedLayout from "@/components/unified-layout";
+import { useI18n } from "@/lib/i18n";
 
 interface QueryResult {
   query: string;
@@ -28,6 +29,7 @@ export default function AIQuery() {
   const [queryText, setQueryText] = useState("");
   const [queryResult, setQueryResult] = useState<QueryResult | null>(null);
   const { toast } = useToast();
+  const { t } = useI18n();
 
   const executeQueryMutation = useMutation({
     mutationFn: async (naturalLanguageQuery: string) => {
@@ -75,20 +77,20 @@ export default function AIQuery() {
   ];
 
   return (
-    <div className="p-8 space-y-8 max-w-7xl mx-auto">
-      <div className="flex items-center space-x-4">
-        <img 
-          src={logoPath} 
-          alt="PenCom" 
-          className="h-12 w-12 object-contain"
-        />
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">AI-Powered Data Query</h1>
-          <p className="text-gray-600 text-lg">
-            Ask questions about your enterprise data using natural language
-          </p>
-        </div>
-      </div>
+    <UnifiedLayout title={t('aiQuery.title', 'AI-Powered Data Query')}>
+      <div className="p-6">
+        <div className="max-w-7xl mx-auto space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900 flex items-center">
+                <Brain className="h-6 w-6 mr-2" />
+                {t('aiQuery.title', 'AI-Powered Data Query')}
+              </h1>
+              <p className="text-gray-600 mt-1">
+                {t('aiQuery.description', 'Ask questions about your enterprise data using natural language')}
+              </p>
+            </div>
+          </div>
 
       <Alert className="bg-blue-50 border-blue-200">
         <Info className="h-4 w-4 text-blue-600" />
@@ -289,6 +291,8 @@ export default function AIQuery() {
           )}
         </div>
       )}
-    </div>
+        </div>
+      </div>
+    </UnifiedLayout>
   );
 }

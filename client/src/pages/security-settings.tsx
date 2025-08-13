@@ -11,6 +11,8 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Shield, Key, AlertTriangle, CheckCircle, QrCode, Download } from "lucide-react";
+import UnifiedLayout from "@/components/unified-layout";
+import { useI18n } from "@/lib/i18n";
 
 interface MFASetupResponse {
   qrCode: string;
@@ -22,6 +24,7 @@ export default function SecuritySettings() {
   const [mfaToken, setMfaToken] = useState("");
   const [showBackupCodes, setShowBackupCodes] = useState(false);
   const { toast } = useToast();
+  const { t } = useI18n();
 
   const { data: securityMetrics } = useQuery({
     queryKey: ["/api/security/metrics"],
@@ -113,17 +116,19 @@ export default function SecuritySettings() {
   };
 
   return (
-    <div className="p-8 space-y-8 max-w-7xl mx-auto">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Security Settings</h1>
-          <p className="text-gray-600">Manage your account security and compliance</p>
-        </div>
-        <Button onClick={generateComplianceReportMutation.mutate}>
-          <Download className="h-4 w-4 mr-2" />
-          Generate Compliance Report
-        </Button>
-      </div>
+    <UnifiedLayout title={t('security.title', 'Security Settings')}>
+      <div className="p-6">
+        <div className="max-w-6xl mx-auto space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900">{t('security.title', 'Security Settings')}</h1>
+              <p className="text-gray-600 mt-1">{t('security.description', 'Manage your account security and compliance')}</p>
+            </div>
+            <Button onClick={generateComplianceReportMutation.mutate}>
+              <Download className="h-4 w-4 mr-2" />
+              {t('security.generateReport', 'Generate Compliance Report')}
+            </Button>
+          </div>
 
       <Tabs defaultValue="mfa" className="space-y-4">
         <TabsList>
@@ -409,6 +414,8 @@ export default function SecuritySettings() {
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+        </div>
+      </div>
+    </UnifiedLayout>
   );
 }
