@@ -1,259 +1,368 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { db } from '../db';
-import { users } from '@shared/schema';
-import { eq } from 'drizzle-orm';
+import crypto from 'crypto';
 import { Request, Response, NextFunction } from 'express';
+import { storage } from '../storage';
+import type { User, UserSession } from '@shared/schema';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'your-jwt-secret-key-change-in-production';
-const JWT_EXPIRES_IN = '7d';
+// JWT Secret (in production, use proper secret management)
+const JWT_SECRET = process.env.JWT_SECRET || 'your-super-secret-jwt-key-change-in-production';
+const SESSION_DURATION = 24 * 60 * 60 * 1000; // 24 hours
 
-export interface AuthUser {
-  id: string;
-  email: string;
-  firstName: string;
-  lastName: string;
-  departmentId: number;
-  roleId: number;
-  securityClearance: string;
-}
-
-export interface UserContext {
-  userId: string;
-  roleId: number;
-  departmentId: number;
-  securityClearance: string;
-  permissions: string[];
-}
-
-// Hash password
-export async function hashPassword(password: string): Promise<string> {
-  const saltRounds = 12;
-  return bcrypt.hash(password, saltRounds);
-}
-
-// Verify password
-export async function verifyPassword(password: string, hash: string): Promise<boolean> {
-  return bcrypt.compare(password, hash);
-}
-
-// Generate JWT token
-export function generateToken(user: AuthUser): string {
-  return jwt.sign(
-    {
-      id: user.id,
-      email: user.email,
-      roleId: user.roleId,
-      departmentId: user.departmentId,
-    },
-    JWT_SECRET,
-    { expiresIn: JWT_EXPIRES_IN }
-  );
-}
-
-// Verify JWT token
-export function verifyToken(token: string): any {
-  try {
-    return jwt.verify(token, JWT_SECRET);
-  } catch (error) {
-    return null;
-  }
-}
-
-// Login user
-export async function loginUser(email: string, password: string): Promise<{ user: AuthUser; token: string } | null> {
-  try {
-    // Find user by email
-    const [user] = await db
-      .select()
-      .from(users)
-      .where(eq(users.email, email))
-      .limit(1);
-
-    if (!user || !user.passwordHash) {
-      return null;
-    }
-
-    // Verify password
-    const isValidPassword = await verifyPassword(password, user.passwordHash);
-    if (!isValidPassword) {
-      return null;
-    }
-
-    // Update last login
-    await db
-      .update(users)
-      .set({ lastLoginAt: new Date() })
-      .where(eq(users.id, user.id));
-
-    const authUser: AuthUser = {
-      id: user.id,
-      email: user.email!,
-      firstName: user.firstName!,
-      lastName: user.lastName!,
-      departmentId: user.departmentId!,
-      roleId: user.roleId!,
-      securityClearance: user.securityClearance!,
-    };
-
-    const token = generateToken(authUser);
-
-    return { user: authUser, token };
-  } catch (error) {
-    console.error('Login error:', error);
-    return null;
-  }
-}
-
-// Register user (for admin use)
-export async function registerUser(userData: {
-  email: string;
-  password: string;
-  firstName: string;
-  lastName: string;
-  departmentId: number;
-  roleId: number;
-  securityClearance?: string;
-}): Promise<AuthUser | null> {
-  try {
-    // Check if user already exists
-    const existingUser = await db
-      .select()
-      .from(users)
-      .where(eq(users.email, userData.email))
-      .limit(1);
-
-    if (existingUser.length > 0) {
-      throw new Error('User already exists');
-    }
-
-    // Hash password
-    const passwordHash = await hashPassword(userData.password);
-
-    // Generate user ID
-    const userId = `user-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-
-    // Create user
-    const [newUser] = await db
-      .insert(users)
-      .values({
-        id: userId,
-        email: userData.email,
-        firstName: userData.firstName,
-        lastName: userData.lastName,
-        departmentId: userData.departmentId,
-        roleId: userData.roleId,
-        securityClearance: userData.securityClearance || 'basic',
-        passwordHash,
-        isActive: true,
-        passwordChangedAt: new Date(),
-      })
-      .returning();
-
-    return {
-      id: newUser.id,
-      email: newUser.email!,
-      firstName: newUser.firstName!,
-      lastName: newUser.lastName!,
-      departmentId: newUser.departmentId!,
-      roleId: newUser.roleId!,
-      securityClearance: newUser.securityClearance!,
-    };
-  } catch (error) {
-    console.error('Registration error:', error);
-    return null;
-  }
-}
-
-// Get user by ID
-export async function getUserById(userId: string): Promise<AuthUser | null> {
-  try {
-    const [user] = await db
-      .select()
-      .from(users)
-      .where(eq(users.id, userId))
-      .limit(1);
-
-    if (!user) {
-      return null;
-    }
-
-    return {
-      id: user.id,
-      email: user.email!,
-      firstName: user.firstName!,
-      lastName: user.lastName!,
-      departmentId: user.departmentId!,
-      roleId: user.roleId!,
-      securityClearance: user.securityClearance!,
-    };
-  } catch (error) {
-    console.error('Get user error:', error);
-    return null;
-  }
-}
-
-// Get user context for authorization
-export async function getUserContext(userId: string): Promise<UserContext> {
-  const user = await getUserById(userId);
-  
-  if (!user) {
-    // Return guest context
-    return {
-      userId: 'guest',
-      roleId: 4, // Employee role
-      departmentId: 1,
-      securityClearance: 'basic',
-      permissions: ['basic-access']
-    };
-  }
-
-  // Basic permissions based on role and security clearance
-  const permissions: string[] = ['basic-access'];
-  
-  // Add permissions based on role
-  if (user.roleId === 1) permissions.push('admin-access', 'system-admin');
-  if (user.roleId <= 3) permissions.push('manager-access');
-  if (user.securityClearance !== 'basic') permissions.push('sensitive-data');
-
-  return {
-    userId: user.id,
-    roleId: user.roleId,
-    departmentId: user.departmentId,
-    securityClearance: user.securityClearance,
-    permissions
+export interface AuthenticatedRequest extends Request {
+  user?: User & {
+    role?: any;
+    department?: any;
+    permissions?: string[];
   };
+  session?: UserSession;
+}
+
+export class AuthService {
+  // Password utilities
+  static async hashPassword(password: string): Promise<string> {
+    const saltRounds = 12;
+    return await bcrypt.hash(password, saltRounds);
+  }
+
+  static async verifyPassword(password: string, hashedPassword: string): Promise<boolean> {
+    return await bcrypt.compare(password, hashedPassword);
+  }
+
+  // JWT utilities
+  static generateJWT(payload: any): string {
+    return jwt.sign(payload, JWT_SECRET, { expiresIn: '24h' });
+  }
+
+  static verifyJWT(token: string): any {
+    try {
+      return jwt.verify(token, JWT_SECRET);
+    } catch (error) {
+      return null;
+    }
+  }
+
+  // Session utilities
+  static generateSessionToken(): string {
+    return crypto.randomBytes(64).toString('hex');
+  }
+
+  // Authentication methods
+  static async login(email: string, password: string, req: Request): Promise<{
+    success: boolean;
+    user?: User;
+    token?: string;
+    sessionToken?: string;
+    message?: string;
+  }> {
+    try {
+      // Find user by email
+      const user = await storage.getUserByEmail(email);
+      
+      if (!user) {
+        await AuthService.logAuditEvent(null, 'login_failed', 'authentication', null, {
+          email,
+          reason: 'user_not_found',
+          ipAddress: req.ip,
+          userAgent: req.get('User-Agent')
+        });
+        return { success: false, message: 'Invalid email or password' };
+      }
+
+      // Check if user is active
+      if (!user.isActive) {
+        await AuthService.logAuditEvent(user.id, 'login_failed', 'authentication', null, {
+          email,
+          reason: 'account_inactive',
+          ipAddress: req.ip,
+          userAgent: req.get('User-Agent')
+        });
+        return { success: false, message: 'Account is inactive' };
+      }
+
+      // Check if user is locked
+      if (user.isLocked && user.lockedUntil && new Date() < user.lockedUntil) {
+        await AuthService.logAuditEvent(user.id, 'login_failed', 'authentication', null, {
+          email,
+          reason: 'account_locked',
+          ipAddress: req.ip,
+          userAgent: req.get('User-Agent')
+        });
+        return { success: false, message: 'Account is temporarily locked due to failed login attempts' };
+      }
+
+      // Verify password
+      if (!user.passwordHash || !await AuthService.verifyPassword(password, user.passwordHash)) {
+        // Increment failed login attempts
+        const failedAttempts = (user.failedLoginAttempts || 0) + 1;
+        const shouldLock = failedAttempts >= 5;
+        
+        await storage.upsertUser({
+          ...user,
+          failedLoginAttempts: failedAttempts,
+          isLocked: shouldLock,
+          lockedUntil: shouldLock ? new Date(Date.now() + 30 * 60 * 1000) : undefined, // Lock for 30 minutes
+        });
+
+        await AuthService.logAuditEvent(user.id, 'login_failed', 'authentication', null, {
+          email,
+          reason: 'invalid_password',
+          failedAttempts,
+          accountLocked: shouldLock,
+          ipAddress: req.ip,
+          userAgent: req.get('User-Agent')
+        });
+
+        return { 
+          success: false, 
+          message: shouldLock 
+            ? 'Account locked due to too many failed attempts. Try again in 30 minutes.'
+            : 'Invalid email or password'
+        };
+      }
+
+      // Clear failed login attempts and unlock if needed
+      if (user.failedLoginAttempts && user.failedLoginAttempts > 0) {
+        await storage.upsertUser({
+          ...user,
+          failedLoginAttempts: 0,
+          isLocked: false,
+          lockedUntil: null,
+          lastLoginAt: new Date(),
+        });
+      } else {
+        await storage.upsertUser({
+          ...user,
+          lastLoginAt: new Date(),
+        });
+      }
+
+      // Generate session token
+      const sessionToken = AuthService.generateSessionToken();
+      
+      // Create user session
+      await storage.createUserSession({
+        userId: user.id,
+        sessionToken,
+        ipAddress: req.ip || '',
+        userAgent: req.get('User-Agent') || '',
+        isActive: true,
+        expiresAt: new Date(Date.now() + SESSION_DURATION),
+      });
+
+      // Generate JWT token
+      const jwtToken = AuthService.generateJWT({
+        userId: user.id,
+        email: user.email,
+        sessionToken
+      });
+
+      await AuthService.logAuditEvent(user.id, 'login_success', 'authentication', null, {
+        email,
+        ipAddress: req.ip,
+        userAgent: req.get('User-Agent')
+      });
+
+      return {
+        success: true,
+        user,
+        token: jwtToken,
+        sessionToken,
+        message: 'Login successful'
+      };
+
+    } catch (error) {
+      console.error('Login error:', error);
+      return { success: false, message: 'Authentication service error' };
+    }
+  }
+
+  static async logout(sessionToken: string, userId?: string): Promise<boolean> {
+    try {
+      await storage.invalidateUserSession(sessionToken);
+      
+      if (userId) {
+        await AuthService.logAuditEvent(userId, 'logout', 'authentication', null, {});
+      }
+      
+      return true;
+    } catch (error) {
+      console.error('Logout error:', error);
+      return false;
+    }
+  }
+
+  // Authorization methods
+  static async hasPermission(userId: string, resource: string, action: string): Promise<boolean> {
+    try {
+      return await storage.checkUserPermission(userId, resource, action);
+    } catch (error) {
+      console.error('Permission check error:', error);
+      return false;
+    }
+  }
+
+  // Audit logging
+  static async logAuditEvent(
+    userId: string | null,
+    action: string,
+    resource: string,
+    resourceId: string | null,
+    details: any
+  ): Promise<void> {
+    try {
+      await storage.createAuditLog({
+        userId,
+        action,
+        resource,
+        resourceId,
+        oldValues: details.oldValues || null,
+        newValues: details.newValues || null,
+        ipAddress: details.ipAddress || null,
+        userAgent: details.userAgent || null,
+        success: details.success !== false,
+        errorMessage: details.errorMessage || null,
+      });
+    } catch (error) {
+      console.error('Audit logging error:', error);
+    }
+  }
 }
 
 // Authentication middleware
-export function authenticateToken(req: Request, res: Response, next: NextFunction) {
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1]; // Bearer TOKEN
-
-  if (!token) {
-    return res.sendStatus(401);
-  }
-
-  const decoded = verifyToken(token);
-  if (!decoded) {
-    return res.sendStatus(403);
-  }
-
-  (req as any).user = decoded;
-  next();
-}
-
-// Optional authentication middleware (doesn't block if no token)
-export function optionalAuth(req: Request, res: Response, next: NextFunction) {
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
-
-  if (token) {
-    const decoded = verifyToken(token);
-    if (decoded) {
-      (req as any).user = decoded;
+export const requireAuth = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  try {
+    const authHeader = req.headers.authorization;
+    const sessionToken = req.headers['x-session-token'] as string;
+    
+    if (!authHeader || !sessionToken) {
+      return res.status(401).json({ message: 'No authentication credentials provided' });
     }
+
+    const token = authHeader.replace('Bearer ', '');
+    const decoded = AuthService.verifyJWT(token);
+    
+    if (!decoded || !decoded.userId || decoded.sessionToken !== sessionToken) {
+      return res.status(401).json({ message: 'Invalid authentication credentials' });
+    }
+
+    // Verify session is still active
+    const session = await storage.getUserSession(sessionToken);
+    if (!session) {
+      return res.status(401).json({ message: 'Session expired or invalid' });
+    }
+
+    // Update session last accessed time
+    await storage.updateUserSession(sessionToken, { lastAccessedAt: new Date() });
+
+    // Get user with role and department information
+    const user = await storage.getUserWithRoleAndDepartment(decoded.userId);
+    if (!user) {
+      return res.status(401).json({ message: 'User not found' });
+    }
+
+    // Attach user and session to request
+    req.user = user;
+    req.session = session;
+    
+    next();
+  } catch (error) {
+    console.error('Authentication middleware error:', error);
+    res.status(500).json({ message: 'Authentication service error' });
+  }
+};
+
+// Optional authentication middleware (for endpoints that work with or without auth)
+export const optionalAuth = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  try {
+    const authHeader = req.headers.authorization;
+    const sessionToken = req.headers['x-session-token'] as string;
+    
+    if (authHeader && sessionToken) {
+      const token = authHeader.replace('Bearer ', '');
+      const decoded = AuthService.verifyJWT(token);
+      
+      if (decoded && decoded.userId && decoded.sessionToken === sessionToken) {
+        const session = await storage.getUserSession(sessionToken);
+        if (session) {
+          const user = await storage.getUserWithRoleAndDepartment(decoded.userId);
+          if (user) {
+            req.user = user;
+            req.session = session;
+            await storage.updateUserSession(sessionToken, { lastAccessedAt: new Date() });
+          }
+        }
+      }
+    }
+    
+    next();
+  } catch (error) {
+    console.error('Optional auth middleware error:', error);
+    next(); // Continue without authentication
+  }
+};
+
+// Permission-based middleware
+export const requirePermission = (resource: string, action: string) => {
+  return async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    if (!req.user) {
+      return res.status(401).json({ message: 'Authentication required' });
+    }
+
+    const hasPermission = await AuthService.hasPermission(req.user.id, resource, action);
+    if (!hasPermission) {
+      await AuthService.logAuditEvent(req.user.id, `unauthorized_access_${action}`, resource, null, {
+        requestedAction: action,
+        ipAddress: req.ip,
+        userAgent: req.get('User-Agent'),
+        success: false
+      });
+      return res.status(403).json({ message: 'Insufficient permissions' });
+    }
+
+    next();
+  };
+};
+
+// Role-based middleware
+export const requireRole = (...roles: string[]) => {
+  return async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    if (!req.user || !req.user.role) {
+      return res.status(401).json({ message: 'Authentication required' });
+    }
+
+    const userRole = req.user.role.name;
+    if (!roles.includes(userRole)) {
+      await AuthService.logAuditEvent(req.user.id, 'unauthorized_role_access', 'role_check', null, {
+        requiredRoles: roles,
+        userRole,
+        ipAddress: req.ip,
+        userAgent: req.get('User-Agent'),
+        success: false
+      });
+      return res.status(403).json({ message: 'Insufficient role permissions' });
+    }
+
+    next();
+  };
+};
+
+// Admin-only middleware
+export const requireAdmin = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  if (!req.user || !req.user.role) {
+    return res.status(401).json({ message: 'Authentication required' });
+  }
+
+  const isAdmin = req.user.role.name === 'Administrator' || req.user.role.canManageUsers;
+  if (!isAdmin) {
+    await AuthService.logAuditEvent(req.user.id, 'unauthorized_admin_access', 'admin_check', null, {
+      userRole: req.user.role.name,
+      ipAddress: req.ip,
+      userAgent: req.get('User-Agent'),
+      success: false
+    });
+    return res.status(403).json({ message: 'Administrator access required' });
   }
 
   next();
-}
+};

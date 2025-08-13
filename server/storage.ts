@@ -5,6 +5,10 @@ import {
   users,
   departments,
   roles,
+  permissions,
+  rolePermissions,
+  userSessions,
+  auditLogs,
   databaseSources,
   externalSources,
   intentPermissions,
@@ -15,6 +19,10 @@ import {
   type User,
   type Department,
   type Role,
+  type Permission,
+  type RolePermission,
+  type UserSession,
+  type AuditLog,
   type DatabaseSource,
   type ExternalSource,
   type IntentPermission,
@@ -25,6 +33,10 @@ import {
   type UpsertUser,
   type InsertDepartment,
   type InsertRole,
+  type InsertPermission,
+  type InsertRolePermission,
+  type InsertUserSession,
+  type InsertAuditLog,
   type InsertDatabaseSource,
   type InsertExternalSource,
   type InsertIntentPermission,
@@ -63,10 +75,38 @@ export interface IStorage {
   getDepartments(): Promise<Department[]>;
   getDepartment(id: number): Promise<Department | undefined>;
 
-  // Roles
+  // Roles - Enhanced RBAC
   createRole(role: InsertRole): Promise<Role>;
   getRoles(departmentId?: number): Promise<Role[]>;
   getRole(id: number): Promise<Role | undefined>;
+  updateRole(id: number, updates: Partial<Role>): Promise<Role | undefined>;
+  deleteRole(id: number): Promise<boolean>;
+  
+  // Permissions
+  createPermission(permission: InsertPermission): Promise<Permission>;
+  getPermissions(): Promise<Permission[]>;
+  getPermissionsByRole(roleId: number): Promise<Permission[]>;
+  getPermission(id: number): Promise<Permission | undefined>;
+  
+  // Role Permissions
+  assignPermissionToRole(rolePermission: InsertRolePermission): Promise<RolePermission>;
+  removePermissionFromRole(roleId: number, permissionId: number): Promise<boolean>;
+  
+  // User Sessions
+  createUserSession(session: InsertUserSession): Promise<UserSession>;
+  getUserSession(sessionToken: string): Promise<UserSession | undefined>;
+  updateUserSession(sessionToken: string, updates: Partial<UserSession>): Promise<UserSession | undefined>;
+  invalidateUserSession(sessionToken: string): Promise<boolean>;
+  getUserActiveSessions(userId: string): Promise<UserSession[]>;
+  
+  // Audit Logs
+  createAuditLog(auditLog: InsertAuditLog): Promise<AuditLog>;
+  getAuditLogs(userId?: string, limit?: number, offset?: number): Promise<AuditLog[]>;
+  
+  // Authentication helpers
+  getUserByEmail(email: string): Promise<User | undefined>;
+  getUserWithRoleAndDepartment(id: string): Promise<any>;
+  checkUserPermission(userId: string, resource: string, action: string): Promise<boolean>;
 
   // Database Sources
   createDatabaseSource(source: InsertDatabaseSource): Promise<DatabaseSource>;
@@ -343,6 +383,215 @@ export class DatabaseStorage implements IStorage {
       .where(eq(roles.id, id))
       .limit(1);
     return role;
+  }
+
+  async updateRole(id: number, updates: Partial<Role>): Promise<Role | undefined> {
+    const [updatedRole] = await db
+      .update(roles)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(roles.id, id))
+      .returning();
+    return updatedRole;
+  }
+
+  async deleteRole(id: number): Promise<boolean> {
+    const result = await db.delete(roles).where(eq(roles.id, id));
+    return (result.rowCount || 0) > 0;
+  }
+
+  // Permissions
+  async createPermission(permission: InsertPermission): Promise<Permission> {
+    const [newPermission] = await db
+      .insert(permissions)
+      .values(permission)
+      .returning();
+    return newPermission;
+  }
+
+  async getPermissions(): Promise<Permission[]> {
+    return await db
+      .select()
+      .from(permissions)
+      .where(eq(permissions.isActive, true))
+      .orderBy(permissions.category, permissions.name);
+  }
+
+  async getPermissionsByRole(roleId: number): Promise<Permission[]> {
+    return await db
+      .select({
+        id: permissions.id,
+        name: permissions.name,
+        description: permissions.description,
+        category: permissions.category,
+        resource: permissions.resource,
+        action: permissions.action,
+        isActive: permissions.isActive,
+        createdAt: permissions.createdAt
+      })
+      .from(permissions)
+      .innerJoin(rolePermissions, eq(permissions.id, rolePermissions.permissionId))
+      .where(eq(rolePermissions.roleId, roleId))
+      .orderBy(permissions.category, permissions.name);
+  }
+
+  async getPermission(id: number): Promise<Permission | undefined> {
+    const [permission] = await db
+      .select()
+      .from(permissions)
+      .where(eq(permissions.id, id))
+      .limit(1);
+    return permission;
+  }
+
+  // Role Permissions
+  async assignPermissionToRole(rolePermission: InsertRolePermission): Promise<RolePermission> {
+    const [newRolePermission] = await db
+      .insert(rolePermissions)
+      .values(rolePermission)
+      .returning();
+    return newRolePermission;
+  }
+
+  async removePermissionFromRole(roleId: number, permissionId: number): Promise<boolean> {
+    const result = await db
+      .delete(rolePermissions)
+      .where(
+        and(
+          eq(rolePermissions.roleId, roleId),
+          eq(rolePermissions.permissionId, permissionId)
+        )
+      );
+    return (result.rowCount || 0) > 0;
+  }
+
+  // User Sessions
+  async createUserSession(session: InsertUserSession): Promise<UserSession> {
+    const [newSession] = await db
+      .insert(userSessions)
+      .values(session)
+      .returning();
+    return newSession;
+  }
+
+  async getUserSession(sessionToken: string): Promise<UserSession | undefined> {
+    const [session] = await db
+      .select()
+      .from(userSessions)
+      .where(eq(userSessions.sessionToken, sessionToken))
+      .limit(1);
+    return session;
+  }
+
+  async updateUserSession(sessionToken: string, updates: Partial<UserSession>): Promise<UserSession | undefined> {
+    const [updatedSession] = await db
+      .update(userSessions)
+      .set(updates)
+      .where(eq(userSessions.sessionToken, sessionToken))
+      .returning();
+    return updatedSession;
+  }
+
+  async invalidateUserSession(sessionToken: string): Promise<boolean> {
+    const result = await db
+      .delete(userSessions)
+      .where(eq(userSessions.sessionToken, sessionToken));
+    return (result.rowCount || 0) > 0;
+  }
+
+  async getUserActiveSessions(userId: string): Promise<UserSession[]> {
+    return await db
+      .select()
+      .from(userSessions)
+      .where(
+        and(
+          eq(userSessions.userId, userId),
+          eq(userSessions.isActive, true)
+        )
+      )
+      .orderBy(desc(userSessions.lastActivityAt));
+  }
+
+  // Audit Logs
+  async createAuditLog(auditLog: InsertAuditLog): Promise<AuditLog> {
+    const [newAuditLog] = await db
+      .insert(auditLogs)
+      .values(auditLog)
+      .returning();
+    return newAuditLog;
+  }
+
+  async getAuditLogs(userId?: string, limit: number = 100, offset: number = 0): Promise<AuditLog[]> {
+    let query = db
+      .select()
+      .from(auditLogs);
+
+    if (userId) {
+      query = query.where(eq(auditLogs.userId, userId));
+    }
+
+    return await query
+      .orderBy(desc(auditLogs.createdAt))
+      .limit(limit)
+      .offset(offset);
+  }
+
+  // Authentication helpers
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(eq(users.email, email))
+      .limit(1);
+    return user;
+  }
+
+  async getUserWithRoleAndDepartment(id: string): Promise<any> {
+    const [userWithDetails] = await db
+      .select({
+        id: users.id,
+        email: users.email,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        departmentId: users.departmentId,
+        roleId: users.roleId,
+        securityClearance: users.securityClearance,
+        isActive: users.isActive,
+        lastLoginAt: users.lastLoginAt,
+        roleName: roles.name,
+        roleLevel: roles.level,
+        departmentName: departments.name,
+        departmentCode: departments.code
+      })
+      .from(users)
+      .leftJoin(roles, eq(users.roleId, roles.id))
+      .leftJoin(departments, eq(users.departmentId, departments.id))
+      .where(eq(users.id, id))
+      .limit(1);
+    
+    return userWithDetails;
+  }
+
+  async checkUserPermission(userId: string, resource: string, action: string): Promise<boolean> {
+    const userPermissions = await db
+      .select({
+        permissionName: permissions.name,
+        resource: permissions.resource,
+        action: permissions.action
+      })
+      .from(users)
+      .innerJoin(roles, eq(users.roleId, roles.id))
+      .innerJoin(rolePermissions, eq(roles.id, rolePermissions.roleId))
+      .innerJoin(permissions, eq(rolePermissions.permissionId, permissions.id))
+      .where(
+        and(
+          eq(users.id, userId),
+          eq(permissions.resource, resource),
+          eq(permissions.action, action),
+          eq(permissions.isActive, true)
+        )
+      );
+
+    return userPermissions.length > 0;
   }
 
   // Database Sources
@@ -681,6 +930,248 @@ export class DatabaseStorage implements IStorage {
       .from(dataMaskingRules)
       .where(eq(dataMaskingRules.isActive, true))
       .orderBy(dataMaskingRules.fieldPattern);
+  }
+
+  // Enhanced RBAC Methods
+  
+  async updateRole(id: number, updates: Partial<Role>): Promise<Role | undefined> {
+    const [updatedRole] = await db
+      .update(roles)
+      .set(updates)
+      .where(eq(roles.id, id))
+      .returning();
+    return updatedRole;
+  }
+
+  async deleteRole(id: number): Promise<boolean> {
+    const result = await db.delete(roles).where(eq(roles.id, id));
+    return (result.rowCount || 0) > 0;
+  }
+
+  // Permissions
+  async createPermission(permission: InsertPermission): Promise<Permission> {
+    const [newPermission] = await db
+      .insert(permissions)
+      .values(permission)
+      .returning();
+    return newPermission;
+  }
+
+  async getPermissions(): Promise<Permission[]> {
+    return await db
+      .select()
+      .from(permissions)
+      .where(eq(permissions.isActive, true))
+      .orderBy(permissions.category, permissions.name);
+  }
+
+  async getPermissionsByRole(roleId: number): Promise<Permission[]> {
+    return await db
+      .select({
+        id: permissions.id,
+        name: permissions.name,
+        description: permissions.description,
+        category: permissions.category,
+        resource: permissions.resource,
+        action: permissions.action,
+        isActive: permissions.isActive,
+        createdAt: permissions.createdAt,
+      })
+      .from(permissions)
+      .innerJoin(rolePermissions, eq(permissions.id, rolePermissions.permissionId))
+      .where(
+        and(
+          eq(rolePermissions.roleId, roleId),
+          eq(permissions.isActive, true)
+        )
+      )
+      .orderBy(permissions.category, permissions.name);
+  }
+
+  async getPermission(id: number): Promise<Permission | undefined> {
+    const [permission] = await db
+      .select()
+      .from(permissions)
+      .where(eq(permissions.id, id))
+      .limit(1);
+    return permission;
+  }
+
+  // Role Permissions
+  async assignPermissionToRole(rolePermission: InsertRolePermission): Promise<RolePermission> {
+    const [newRolePermission] = await db
+      .insert(rolePermissions)
+      .values(rolePermission)
+      .returning();
+    return newRolePermission;
+  }
+
+  async removePermissionFromRole(roleId: number, permissionId: number): Promise<boolean> {
+    const result = await db
+      .delete(rolePermissions)
+      .where(
+        and(
+          eq(rolePermissions.roleId, roleId),
+          eq(rolePermissions.permissionId, permissionId)
+        )
+      );
+    return (result.rowCount || 0) > 0;
+  }
+
+  // User Sessions
+  async createUserSession(session: InsertUserSession): Promise<UserSession> {
+    const [newSession] = await db
+      .insert(userSessions)
+      .values(session)
+      .returning();
+    return newSession;
+  }
+
+  async getUserSession(sessionToken: string): Promise<UserSession | undefined> {
+    const [session] = await db
+      .select()
+      .from(userSessions)
+      .where(
+        and(
+          eq(userSessions.sessionToken, sessionToken),
+          eq(userSessions.isActive, true)
+        )
+      )
+      .limit(1);
+    
+    if (session && new Date() > session.expiresAt) {
+      // Session expired, deactivate it
+      await this.invalidateUserSession(sessionToken);
+      return undefined;
+    }
+    
+    return session;
+  }
+
+  async updateUserSession(sessionToken: string, updates: Partial<UserSession>): Promise<UserSession | undefined> {
+    const [updatedSession] = await db
+      .update(userSessions)
+      .set({ ...updates, lastAccessedAt: new Date() })
+      .where(eq(userSessions.sessionToken, sessionToken))
+      .returning();
+    return updatedSession;
+  }
+
+  async invalidateUserSession(sessionToken: string): Promise<boolean> {
+    const result = await db
+      .update(userSessions)
+      .set({ isActive: false })
+      .where(eq(userSessions.sessionToken, sessionToken));
+    return (result.rowCount || 0) > 0;
+  }
+
+  async getUserActiveSessions(userId: string): Promise<UserSession[]> {
+    return await db
+      .select()
+      .from(userSessions)
+      .where(
+        and(
+          eq(userSessions.userId, userId),
+          eq(userSessions.isActive, true)
+        )
+      )
+      .orderBy(desc(userSessions.lastAccessedAt));
+  }
+
+  // Audit Logs
+  async createAuditLog(auditLog: InsertAuditLog): Promise<AuditLog> {
+    const [newAuditLog] = await db
+      .insert(auditLogs)
+      .values(auditLog)
+      .returning();
+    return newAuditLog;
+  }
+
+  async getAuditLogs(userId?: string, limit = 100, offset = 0): Promise<AuditLog[]> {
+    const query = db
+      .select()
+      .from(auditLogs)
+      .orderBy(desc(auditLogs.createdAt))
+      .limit(limit)
+      .offset(offset);
+
+    if (userId) {
+      return await query.where(eq(auditLogs.userId, userId));
+    }
+    
+    return await query;
+  }
+
+  // Authentication helpers
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(eq(users.email, email))
+      .limit(1);
+    return user;
+  }
+
+  async getUserWithRoleAndDepartment(id: string): Promise<any> {
+    const [user] = await db
+      .select({
+        id: users.id,
+        email: users.email,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        departmentId: users.departmentId,
+        roleId: users.roleId,
+        securityClearance: users.securityClearance,
+        isActive: users.isActive,
+        isLocked: users.isLocked,
+        mfaEnabled: users.mfaEnabled,
+        lastLoginAt: users.lastLoginAt,
+        mustChangePassword: users.mustChangePassword,
+        role: {
+          id: roles.id,
+          name: roles.name,
+          permissions: roles.permissions,
+          canAccessAllDepartments: roles.canAccessAllDepartments,
+          canManageUsers: roles.canManageUsers,
+          canManageRoles: roles.canManageRoles,
+          canViewAuditLogs: roles.canViewAuditLogs,
+        },
+        department: {
+          id: departments.id,
+          name: departments.name,
+          code: departments.code,
+        }
+      })
+      .from(users)
+      .leftJoin(roles, eq(users.roleId, roles.id))
+      .leftJoin(departments, eq(users.departmentId, departments.id))
+      .where(eq(users.id, id))
+      .limit(1);
+    return user;
+  }
+
+  async checkUserPermission(userId: string, resource: string, action: string): Promise<boolean> {
+    const user = await this.getUserWithRoleAndDepartment(userId);
+    
+    if (!user || !user.isActive || user.isLocked) {
+      return false;
+    }
+
+    // Check if user has explicit permission through role
+    const userPermissions = await db
+      .select()
+      .from(permissions)
+      .innerJoin(rolePermissions, eq(permissions.id, rolePermissions.permissionId))
+      .where(
+        and(
+          eq(rolePermissions.roleId, user.roleId),
+          eq(permissions.resource, resource),
+          eq(permissions.action, action),
+          eq(permissions.isActive, true)
+        )
+      );
+
+    return userPermissions.length > 0;
   }
 }
 

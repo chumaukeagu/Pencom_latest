@@ -14,7 +14,7 @@ export const sessions = pgTable(
   (table) => [index("IDX_session_expire").on(table.expire)],
 );
 
-// User storage table (mandatory for Replit Auth)
+// User storage table (mandatory for Replit Auth) - Enhanced RBAC
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().notNull(),
   email: varchar("email").unique(),
@@ -25,12 +25,16 @@ export const users = pgTable("users", {
   roleId: integer("role_id"),
   securityClearance: text("security_clearance").default("basic"),
   isActive: boolean("is_active").default(true),
+  isLocked: boolean("is_locked").default(false),
+  failedLoginAttempts: integer("failed_login_attempts").default(0),
+  lockedUntil: timestamp("locked_until"),
   mfaEnabled: boolean("mfa_enabled").default(false),
   mfaSecret: text("mfa_secret"),
   mfaBackupCodes: text("mfa_backup_codes"),
   passwordHash: varchar("password_hash", { length: 255 }),
   lastLoginAt: timestamp("last_login_at"),
   passwordChangedAt: timestamp("password_changed_at"),
+  mustChangePassword: boolean("must_change_password").default(false),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -46,17 +50,77 @@ export const departments = pgTable("departments", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-// Roles table
+// Roles table - Enhanced RBAC
 export const roles = pgTable("roles", {
   id: serial("id").primaryKey(),
-  name: varchar("name", { length: 100 }).notNull(),
+  name: varchar("name", { length: 100 }).notNull().unique(),
   description: text("description"),
   departmentId: integer("department_id"),
   permissions: text("permissions").array().default([]),
   securityClearance: varchar("security_clearance", { length: 50 }).default("basic"),
+  canAccessAllDepartments: boolean("can_access_all_departments").default(false),
+  canManageUsers: boolean("can_manage_users").default(false),
+  canManageRoles: boolean("can_manage_roles").default(false),
+  canViewAuditLogs: boolean("can_view_audit_logs").default(false),
   isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
 });
+
+// Permissions table for granular access control
+export const permissions = pgTable("permissions", {
+  id: serial("id").primaryKey(),
+  name: varchar("name", { length: 100 }).notNull().unique(),
+  description: text("description"),
+  category: varchar("category", { length: 50 }).notNull(), // 'system', 'data', 'user', 'department'
+  resource: varchar("resource", { length: 100 }).notNull(), // 'conversations', 'policies', 'users', etc.
+  action: varchar("action", { length: 50 }).notNull(), // 'create', 'read', 'update', 'delete', 'manage'
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Role-Permission junction table
+export const rolePermissions = pgTable("role_permissions", {
+  id: serial("id").primaryKey(),
+  roleId: integer("role_id").notNull(),
+  permissionId: integer("permission_id").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  unique().on(table.roleId, table.permissionId),
+]);
+
+// User sessions for authentication tracking
+export const userSessions = pgTable("user_sessions", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull(),
+  sessionToken: varchar("session_token", { length: 255 }).notNull().unique(),
+  ipAddress: varchar("ip_address", { length: 45 }),
+  userAgent: text("user_agent"),
+  isActive: boolean("is_active").default(true),
+  expiresAt: timestamp("expires_at").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  lastAccessedAt: timestamp("last_accessed_at").defaultNow(),
+});
+
+// Audit logs for security and compliance
+export const auditLogs = pgTable("audit_logs", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id"),
+  action: varchar("action", { length: 100 }).notNull(),
+  resource: varchar("resource", { length: 100 }).notNull(),
+  resourceId: varchar("resource_id", { length: 100 }),
+  oldValues: jsonb("old_values"),
+  newValues: jsonb("new_values"),
+  ipAddress: varchar("ip_address", { length: 45 }),
+  userAgent: text("user_agent"),
+  success: boolean("success").default(true),
+  errorMessage: text("error_message"),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("audit_logs_user_id_idx").on(table.userId),
+  index("audit_logs_action_idx").on(table.action),
+  index("audit_logs_resource_idx").on(table.resource),
+  index("audit_logs_created_at_idx").on(table.createdAt),
+]);
 
 // Database sources table
 export const databaseSources = pgTable("database_sources", {
@@ -340,18 +404,7 @@ export const analytics = pgTable("analytics", {
   userId: varchar("user_id"),
 });
 
-export const auditLogs = pgTable("audit_logs", {
-  id: serial("id").primaryKey(),
-  userId: varchar("user_id").notNull(),
-  action: varchar("action", { length: 100 }).notNull(),
-  resourceType: varchar("resource_type", { length: 50 }).notNull(),
-  resourceId: varchar("resource_id", { length: 100 }),
-  details: jsonb("details").default({}),
-  ipAddress: varchar("ip_address", { length: 45 }),
-  userAgent: text("user_agent"),
-  timestamp: timestamp("timestamp").defaultNow(),
-  severity: varchar("severity", { length: 20 }).default("info"),
-});
+
 
 export const securityEvents = pgTable("security_events", {
   id: serial("id").primaryKey(),
@@ -451,19 +504,7 @@ export const notifications = pgTable("notifications", {
   readAt: timestamp("read_at"),
 });
 
-// Enhanced User Tables
-export const userSessions = pgTable("user_sessions", {
-  id: serial("id").primaryKey(),
-  userId: varchar("user_id").notNull(),
-  sessionToken: text("session_token").notNull(),
-  deviceInfo: jsonb("device_info").default({}),
-  ipAddress: varchar("ip_address", { length: 45 }),
-  userAgent: text("user_agent"),
-  isActive: boolean("is_active").default(true),
-  expiresAt: timestamp("expires_at").notNull(),
-  createdAt: timestamp("created_at").defaultNow(),
-  lastActivityAt: timestamp("last_activity_at").defaultNow(),
-});
+
 
 export const userPreferences = pgTable("user_preferences", {
   id: serial("id").primaryKey(),
@@ -521,3 +562,81 @@ export const reports = pgTable("reports", {
   createdAt: timestamp("created_at").defaultNow(),
   lastRun: timestamp("last_run"),
 });
+
+// RBAC Relations
+export const usersRelations = relations(users, ({ one, many }) => ({
+  department: one(departments, {
+    fields: [users.departmentId],
+    references: [departments.id],
+  }),
+  role: one(roles, {
+    fields: [users.roleId],
+    references: [roles.id],
+  }),
+  sessions: many(userSessions),
+  auditLogs: many(auditLogs),
+}));
+
+export const rolesRelations = relations(roles, ({ one, many }) => ({
+  department: one(departments, {
+    fields: [roles.departmentId],
+    references: [departments.id],
+  }),
+  users: many(users),
+  rolePermissions: many(rolePermissions),
+}));
+
+export const departmentsRelations = relations(departments, ({ one, many }) => ({
+  parent: one(departments, {
+    fields: [departments.parentId],
+    references: [departments.id],
+    relationName: 'parentDepartment',
+  }),
+  children: many(departments, {
+    relationName: 'parentDepartment',
+  }),
+  users: many(users),
+  roles: many(roles),
+}));
+
+export const permissionsRelations = relations(permissions, ({ many }) => ({
+  rolePermissions: many(rolePermissions),
+}));
+
+export const rolePermissionsRelations = relations(rolePermissions, ({ one }) => ({
+  role: one(roles, {
+    fields: [rolePermissions.roleId],
+    references: [roles.id],
+  }),
+  permission: one(permissions, {
+    fields: [rolePermissions.permissionId],
+    references: [permissions.id],
+  }),
+}));
+
+export const userSessionsRelations = relations(userSessions, ({ one }) => ({
+  user: one(users, {
+    fields: [userSessions.userId],
+    references: [users.id],
+  }),
+}));
+
+export const auditLogsRelations = relations(auditLogs, ({ one }) => ({
+  user: one(users, {
+    fields: [auditLogs.userId],
+    references: [users.id],
+  }),
+}));
+
+// Enhanced type exports for RBAC
+export type Permission = typeof permissions.$inferSelect;
+export type InsertPermission = typeof permissions.$inferInsert;
+
+export type RolePermission = typeof rolePermissions.$inferSelect;
+export type InsertRolePermission = typeof rolePermissions.$inferInsert;
+
+export type UserSession = typeof userSessions.$inferSelect;
+export type InsertUserSession = typeof userSessions.$inferInsert;
+
+export type AuditLog = typeof auditLogs.$inferSelect;
+export type InsertAuditLog = typeof auditLogs.$inferInsert;

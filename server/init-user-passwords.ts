@@ -1,6 +1,6 @@
 import { db } from "./db";
 import { users } from "@shared/schema";
-import { hashPassword } from "./services/auth";
+import { AuthService } from "./services/auth";
 import { ne, isNull } from "drizzle-orm";
 
 export async function initializeUserPasswords() {
@@ -21,7 +21,7 @@ export async function initializeUserPasswords() {
 
     // Default password for all users (should be changed in production)
     const defaultPassword = "@Sn123456.";
-    const hashedPassword = await hashPassword(defaultPassword);
+    const hashedPassword = await AuthService.hashPassword(defaultPassword);
 
     // Update all users with new password
     for (const user of allUsers) {
