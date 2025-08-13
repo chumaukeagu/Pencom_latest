@@ -116,18 +116,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
       try {
         userContext = req.user || null;
         
-        // Add role name based on roleId for admin detection
+        // Transform user to proper UserContext format and add role name
         if (userContext) {
-          userContext.role = userContext.roleId === 1 ? 'admin' : 
-                            userContext.roleId === 2 ? 'manager' : 
-                            userContext.roleId === 3 ? 'manager' :
-                            userContext.roleId === 4 ? 'analyst' : 'user';
+          const role = userContext.roleId === 1 ? 'admin' : 
+                      userContext.roleId === 2 ? 'manager' : 
+                      userContext.roleId === 3 ? 'manager' :
+                      userContext.roleId === 4 ? 'analyst' : 'user';
+          
+          // Create proper UserContext
+          userContext = {
+            userId: userContext.id,
+            roleId: userContext.roleId,
+            departmentId: userContext.departmentId || 1,
+            securityClearance: userContext.securityClearance,
+            permissions: userContext.permissions || ['basic-access']
+          };
+          
+          // Store role for logging (not part of UserContext interface)
+          (userContext as any).role = role;
         }
         
-        console.log("User context for chat:", userContext ? `${userContext.email} (${userContext.role})` : "Guest");
+        console.log("User context for chat:", userContext ? `${userContext.userId} (${(userContext as any).role})` : "Guest");
         
         // For testing: Allow admin users full database access
-        if (userContext && userContext.role === 'admin') {
+        if (userContext && (userContext as any).role === 'admin') {
           console.log("Admin user detected - enabling full database access");
         }
       } catch (error) {
@@ -470,6 +482,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let userContext;
       try {
         userContext = req.user || null;
+        
+        // Transform user to proper UserContext format if exists
+        if (userContext) {
+          userContext = {
+            userId: userContext.id,
+            roleId: userContext.roleId,
+            departmentId: userContext.departmentId || 1,
+            securityClearance: userContext.securityClearance,
+            permissions: userContext.permissions || ['basic-access']
+          };
+        } else {
+          userContext = {
+            userId: "guest",
+            departmentId: 1,
+            roleId: 4,
+            securityClearance: "basic",
+            permissions: ["basic-access"]
+          };
+        }
       } catch (error) {
         userContext = {
           userId: "guest",
@@ -482,7 +513,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       let response;
       if (includeDatabase) {
-        response = await DatabaseIntegrationService.executeQuery(query, userContext);
+        // For enterprise query with database, we need a sourceId - use default or first available
+        const availableSources = await DatabaseIntegrationService.getAvailableSources(userContext);
+        const sourceId = availableSources.length > 0 ? availableSources[0].id : 1; // Default to first source or 1
+        response = await DatabaseIntegrationService.executeQuery(sourceId, query, userContext, intent);
       } else {
         response = await EnterpriseAIService.interpretQuery(query, userContext, intent);
       }

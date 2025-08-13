@@ -6,6 +6,9 @@ export interface AuthenticatedRequest extends Request {
     id: string;
     roleId: number;
     securityClearance: string;
+    email?: string;
+    departmentId?: number;
+    permissions?: string[];
   };
   userContext?: any;
 }
