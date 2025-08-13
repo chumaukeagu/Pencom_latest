@@ -56,12 +56,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   });
 
-  // Authentication routes
+  // Authentication routes (no auth required)
   app.use("/api/auth", authRoutes);
-  app.use("/api/onboarding", onboardingRoutes);
   
   // Apply optional authentication to all API routes
   app.use("/api", optionalAuth);
+
+  // Protected routes (require authentication)
+  app.use("/api/onboarding", onboardingRoutes);
 
   // Get all conversations
   app.get("/api/conversations", async (req, res) => {
