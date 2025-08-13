@@ -17,6 +17,8 @@ import {
   Plus,
   Shield,
   Eye,
+  Globe,
+  Link,
 } from "lucide-react";
 import UnifiedLayout from "@/components/unified-layout";
 import { useToast } from "@/hooks/use-toast";
@@ -25,7 +27,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { apiRequest } from "@/lib/queryClient";
 import { useI18n } from "@/lib/i18n";
-import type { Department, DatabaseSource } from "@shared/schema";
+import type { Department } from "@shared/schema";
 
 const addDatabaseSourceSchema = z.object({
   name: z.string().min(1, "Name is required").max(100, "Name must be less than 100 characters"),
@@ -39,6 +41,47 @@ const addDatabaseSourceSchema = z.object({
 });
 
 type AddDatabaseSourceForm = z.infer<typeof addDatabaseSourceSchema>;
+
+interface DatabaseSource {
+  id: number;
+  name: string;
+  description?: string;
+  databaseType: string;
+  departmentId?: number | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt?: string;
+  hasConnection: boolean;
+}
+
+interface ExternalSource {
+  id: string;
+  name: string;
+  url: string;
+  description: string;
+  category: string;
+  departmentId?: number | null;
+  isActive: boolean;
+  searchKeywords: string[];
+  createdAt: string;
+}
+
+interface Integration {
+  id: number;
+  name: string;
+  type: string;
+  status: string;
+  description: string;
+  departmentId?: number | null;
+  isActive: boolean;
+  createdAt: string;
+}
+
+interface SourcesData {
+  databaseSources: DatabaseSource[];
+  externalSources: ExternalSource[];
+  integrations: Integration[];
+}
 
 export default function DatabaseSources() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -54,9 +97,14 @@ export default function DatabaseSources() {
     queryKey: ["/api/departments"],
   });
 
-  const { data: databaseSources = [], isLoading: databaseSourcesLoading } = useQuery<DatabaseSource[]>({
-    queryKey: ["/api/data-integration/database-sources"],
+  const { data: sourcesData, isLoading: databaseSourcesLoading } = useQuery<SourcesData>({
+    queryKey: ["/api/database-sources"],
   });
+
+  // Extract different types of sources from the response
+  const databaseSources = sourcesData?.databaseSources || [];
+  const externalSources = sourcesData?.externalSources || [];
+  const integrations = sourcesData?.integrations || [];
 
   const form = useForm<AddDatabaseSourceForm>({
     resolver: zodResolver(addDatabaseSourceSchema),
@@ -72,10 +120,10 @@ export default function DatabaseSources() {
 
   const addDatabaseSourceMutation = useMutation({
     mutationFn: async (data: AddDatabaseSourceForm) => {
-      return await apiRequest("POST", "/api/data-integration/database-sources", data);
+      return await apiRequest("POST", "/api/database-sources", data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/data-integration/database-sources"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/database-sources"] });
       setShowAddDialog(false);
       form.reset();
       toast({
@@ -95,13 +143,13 @@ export default function DatabaseSources() {
   const testConnection = async (sourceId: number) => {
     setTestingConnection(sourceId);
     try {
-      const response = await apiRequest("POST", `/api/data-integration/test-connection/${sourceId}`);
+      const response = await apiRequest("POST", `/api/database-sources/database/${sourceId}/test`);
       toast({
         title: t('databaseSources.testSuccess', "Connection Test"),
-        description: response.success ? 
+        description: (response as any).success ? 
           t('databaseSources.connectionSuccess', "Connection successful") :
           t('databaseSources.connectionFailed', "Connection failed"),
-        variant: response.success ? "default" : "destructive",
+        variant: (response as any).success ? "default" : "destructive",
       });
     } catch (error: any) {
       toast({
@@ -133,7 +181,7 @@ export default function DatabaseSources() {
     }
   };
 
-  const filteredSources = databaseSources.filter(source => {
+  const filteredSources = databaseSources.filter((source: DatabaseSource) => {
     const matchesSearch = source.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          (source.description && source.description.toLowerCase().includes(searchQuery.toLowerCase()));
     const matchesDepartment = selectedDepartment === "all" || 
@@ -149,7 +197,7 @@ export default function DatabaseSources() {
     return isActive ? <CheckCircle className="h-4 w-4 text-green-600" /> : <AlertCircle className="h-4 w-4 text-gray-600" />;
   };
 
-  const getDepartmentName = (departmentId: number | null) => {
+  const getDepartmentName = (departmentId: number | null | undefined) => {
     if (!departmentId) return t('common.global', 'Global');
     const department = departments.find(d => d.id === departmentId);
     return department?.name || t('common.unknown', 'Unknown');
@@ -217,87 +265,191 @@ export default function DatabaseSources() {
             </div>
           </div>
 
-          {/* Database Sources Grid */}
-          <div className="grid gap-4">
+          {/* Database Sources Section */}
+          <div className="space-y-6">
             {databaseSourcesLoading ? (
               <div className="text-center py-8">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
                 <p className="mt-2 text-gray-600">{t('common.loading', 'Loading database sources...')}</p>
               </div>
-            ) : filteredSources.length === 0 ? (
-              <Card>
-                <CardContent className="text-center py-8">
-                  <Database className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                  <h3 className="text-lg font-medium text-gray-900 mb-2">
-                    {t('databaseSources.noSources', 'No database sources found')}
-                  </h3>
-                  <p className="text-gray-600 mb-4">
-                    {searchQuery ? 
-                      t('databaseSources.noSearchResults', 'No sources match your search criteria') :
-                      t('databaseSources.getStarted', 'Add your first database source to get started')
-                    }
-                  </p>
-                  <Button onClick={() => setShowAddDialog(true)}>
-                    <Plus className="h-4 w-4 mr-2" />
-                    {t('databaseSources.addFirst', 'Add Database Source')}
-                  </Button>
-                </CardContent>
-              </Card>
             ) : (
-              filteredSources.map((source) => (
-                <Card key={source.id} className="hover:shadow-md transition-shadow">
-                  <CardContent className="p-6">
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-3 mb-2">
-                          <Database className="h-5 w-5 text-blue-600" />
-                          <h3 className="text-lg font-semibold text-gray-900">{source.name}</h3>
-                          <Badge className={getStatusColor(source.isActive)}>
-                            {source.isActive ? t('common.active', 'Active') : t('common.inactive', 'Inactive')}
-                          </Badge>
-                          <Badge variant="outline">{source.databaseType.toUpperCase()}</Badge>
-                        </div>
-                        {source.description && (
-                          <p className="text-gray-600 mb-3">{source.description}</p>
-                        )}
-                        <div className="flex items-center gap-4 text-sm text-gray-500">
-                          <span>{t('common.department', 'Department')}: {getDepartmentName(source.departmentId)}</span>
-                          <span>{t('common.updated', 'Updated')}: {formatDate(source.updatedAt!)}</span>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {getStatusIcon(source.isActive)}
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => testConnection(source.id)}
-                          disabled={testingConnection === source.id}
-                        >
-                          {testingConnection === source.id ? (
-                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current" />
-                          ) : (
-                            <Shield className="h-4 w-4" />
-                          )}
-                          {t('common.testConnection', 'Test')}
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => previewData(source.id)}
-                          disabled={previewingData === source.id}
-                        >
-                          {previewingData === source.id ? (
-                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current" />
-                          ) : (
-                            <Eye className="h-4 w-4" />
-                          )}
-                          {t('common.preview', 'Preview')}
-                        </Button>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))
+              <>
+                {/* Database Sources */}
+                <div>
+                  <h2 className="text-xl font-semibold mb-4 flex items-center">
+                    <Database className="h-5 w-5 mr-2 text-blue-600" />
+                    Database Sources ({databaseSources.length})
+                  </h2>
+                  <div className="grid gap-4">
+                    {filteredSources.length === 0 ? (
+                      <Card>
+                        <CardContent className="text-center py-8">
+                          <Database className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                          <h3 className="text-lg font-medium text-gray-900 mb-2">
+                            {t('databaseSources.noSources', 'No database sources found')}
+                          </h3>
+                          <p className="text-gray-600 mb-4">
+                            {searchQuery ? 
+                              t('databaseSources.noSearchResults', 'No sources match your search criteria') :
+                              t('databaseSources.getStarted', 'Add your first database source to get started')
+                            }
+                          </p>
+                          <Button onClick={() => setShowAddDialog(true)}>
+                            <Plus className="h-4 w-4 mr-2" />
+                            {t('databaseSources.addFirst', 'Add Database Source')}
+                          </Button>
+                        </CardContent>
+                      </Card>
+                    ) : (
+                      filteredSources.map((source) => (
+                        <Card key={source.id} className="hover:shadow-md transition-shadow">
+                          <CardContent className="p-6">
+                            <div className="flex items-start justify-between">
+                              <div className="flex-1">
+                                <div className="flex items-center gap-3 mb-2">
+                                  <Database className="h-5 w-5 text-blue-600" />
+                                  <h3 className="text-lg font-semibold text-gray-900">{source.name}</h3>
+                                  <Badge className={getStatusColor(source.isActive)}>
+                                    {source.isActive ? t('common.active', 'Active') : t('common.inactive', 'Inactive')}
+                                  </Badge>
+                                  <Badge variant="outline">{source.databaseType.toUpperCase()}</Badge>
+                                </div>
+                                {source.description && (
+                                  <p className="text-gray-600 mb-3">{source.description}</p>
+                                )}
+                                <div className="flex items-center gap-4 text-sm text-gray-500">
+                                  <span>{t('common.department', 'Department')}: {getDepartmentName(source.departmentId)}</span>
+                                  <span>{t('common.updated', 'Updated')}: {formatDate(source.updatedAt || source.createdAt)}</span>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                {getStatusIcon(source.isActive)}
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => testConnection(source.id)}
+                                  disabled={testingConnection === source.id}
+                                >
+                                  {testingConnection === source.id ? (
+                                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current" />
+                                  ) : (
+                                    <Shield className="h-4 w-4" />
+                                  )}
+                                  {t('common.testConnection', 'Test')}
+                                </Button>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => previewData(source.id)}
+                                  disabled={previewingData === source.id}
+                                >
+                                  {previewingData === source.id ? (
+                                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current" />
+                                  ) : (
+                                    <Eye className="h-4 w-4" />
+                                  )}
+                                  {t('common.preview', 'Preview')}
+                                </Button>
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                {/* External Sources */}
+                <div>
+                  <h2 className="text-xl font-semibold mb-4 flex items-center">
+                    <Globe className="h-5 w-5 mr-2 text-green-600" />
+                    External Sources ({externalSources.length})
+                  </h2>
+                  <div className="grid gap-4">
+                    {externalSources.length === 0 ? (
+                      <Card>
+                        <CardContent className="text-center py-8">
+                          <Globe className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                          <p className="text-gray-600">No external sources configured</p>
+                        </CardContent>
+                      </Card>
+                    ) : (
+                      externalSources.map((source) => (
+                        <Card key={source.id} className="hover:shadow-md transition-shadow">
+                          <CardContent className="p-6">
+                            <div className="flex items-start justify-between">
+                              <div className="flex-1">
+                                <div className="flex items-center gap-3 mb-2">
+                                  <Globe className="h-5 w-5 text-green-600" />
+                                  <h3 className="text-lg font-semibold text-gray-900">{source.name}</h3>
+                                  <Badge className={getStatusColor(source.isActive)}>
+                                    {source.isActive ? t('common.active', 'Active') : t('common.inactive', 'Inactive')}
+                                  </Badge>
+                                  <Badge variant="outline">{source.category}</Badge>
+                                </div>
+                                {source.description && (
+                                  <p className="text-gray-600 mb-3">{source.description}</p>
+                                )}
+                                <div className="flex items-center gap-4 text-sm text-gray-500">
+                                  <span className="flex items-center gap-1">
+                                    <Link className="h-3 w-3" />
+                                    {source.url}
+                                  </span>
+                                  <span>Created: {formatDate(source.createdAt)}</span>
+                                </div>
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                {/* Integrations */}
+                <div>
+                  <h2 className="text-xl font-semibold mb-4 flex items-center">
+                    <Link className="h-5 w-5 mr-2 text-purple-600" />
+                    Integrations ({integrations.length})
+                  </h2>
+                  <div className="grid gap-4">
+                    {integrations.length === 0 ? (
+                      <Card>
+                        <CardContent className="text-center py-8">
+                          <Link className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                          <p className="text-gray-600">No integrations configured</p>
+                        </CardContent>
+                      </Card>
+                    ) : (
+                      integrations.map((integration) => (
+                        <Card key={integration.id} className="hover:shadow-md transition-shadow">
+                          <CardContent className="p-6">
+                            <div className="flex items-start justify-between">
+                              <div className="flex-1">
+                                <div className="flex items-center gap-3 mb-2">
+                                  <Link className="h-5 w-5 text-purple-600" />
+                                  <h3 className="text-lg font-semibold text-gray-900">{integration.name}</h3>
+                                  <Badge className={getStatusColor(integration.isActive)}>
+                                    {integration.isActive ? t('common.active', 'Active') : t('common.inactive', 'Inactive')}
+                                  </Badge>
+                                  <Badge variant="outline">{integration.type}</Badge>
+                                </div>
+                                {integration.description && (
+                                  <p className="text-gray-600 mb-3">{integration.description}</p>
+                                )}
+                                <div className="flex items-center gap-4 text-sm text-gray-500">
+                                  <span>Status: {integration.status}</span>
+                                  <span>Created: {formatDate(integration.createdAt)}</span>
+                                </div>
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      ))
+                    )}
+                  </div>
+                </div>
+              </>
             )}
           </div>
         </div>
@@ -359,11 +511,11 @@ export default function DatabaseSources() {
                 name="connectionString"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>{t('databaseSources.connectionString', 'Connection String')}</FormLabel>
+                    <FormLabel>{t('common.connectionString', 'Connection String')}</FormLabel>
                     <FormControl>
-                      <Input 
-                        type="password" 
-                        placeholder={t('databaseSources.connectionPlaceholder', 'Enter connection string')} 
+                      <Textarea 
+                        placeholder={t('databaseSources.connectionPlaceholder', 'Enter database connection string')}
+                        className="min-h-[80px]"
                         {...field} 
                       />
                     </FormControl>
@@ -374,38 +526,12 @@ export default function DatabaseSources() {
 
               <FormField
                 control={form.control}
-                name="departmentId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t('databaseSources.department', 'Department (Optional)')}</FormLabel>
-                    <Select onValueChange={(value) => field.onChange(value === "null" ? null : parseInt(value))}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder={t('databaseSources.departmentPlaceholder', 'Select department')} />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="null">{t('common.globalAccess', 'Global Access')}</SelectItem>
-                        {departments.map((dept) => (
-                          <SelectItem key={dept.id} value={dept.id.toString()}>
-                            {dept.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
                 name="description"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>{t('common.description', 'Description (Optional)')}</FormLabel>
+                    <FormLabel>{t('common.description', 'Description')}</FormLabel>
                     <FormControl>
-                      <Textarea placeholder={t('common.descriptionPlaceholder', 'Enter description')} {...field} />
+                      <Textarea placeholder={t('databaseSources.descriptionPlaceholder', 'Enter description (optional)')} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -419,11 +545,11 @@ export default function DatabaseSources() {
                 <Button type="submit" disabled={addDatabaseSourceMutation.isPending}>
                   {addDatabaseSourceMutation.isPending ? (
                     <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current mr-2"></div>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current mr-2" />
                       {t('common.adding', 'Adding...')}
                     </>
                   ) : (
-                    t('databaseSources.addButton', 'Add Database')
+                    t('databaseSources.addDatabase', 'Add Database')
                   )}
                 </Button>
               </DialogFooter>
