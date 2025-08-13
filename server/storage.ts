@@ -13,6 +13,9 @@ import {
   externalSources,
   intentPermissions,
   dataMaskingRules,
+  onboardingProgress,
+  onboardingTasks,
+  userPreferences,
   type Conversation, 
   type Message, 
   type Policy,
@@ -27,6 +30,9 @@ import {
   type ExternalSource,
   type IntentPermission,
   type DataMaskingRule,
+  type OnboardingProgress,
+  type OnboardingTask,
+  type UserPreferences,
   type InsertConversation, 
   type InsertMessage, 
   type InsertPolicy,
@@ -40,7 +46,10 @@ import {
   type InsertDatabaseSource,
   type InsertExternalSource,
   type InsertIntentPermission,
-  type InsertDataMaskingRule
+  type InsertDataMaskingRule,
+  type InsertOnboardingProgress,
+  type InsertOnboardingTask,
+  type InsertUserPreferences
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, ilike, or, and } from "drizzle-orm";
@@ -127,6 +136,17 @@ export interface IStorage {
   // Data Masking Rules
   createDataMaskingRule(rule: InsertDataMaskingRule): Promise<DataMaskingRule>;
   getDataMaskingRules(roleId?: number): Promise<DataMaskingRule[]>;
+
+  // Onboarding Progress
+  getUserCompletedOnboardingSteps(userId: string): Promise<string[]>;
+  markOnboardingStepCompleted(userId: string, stepId: string): Promise<OnboardingProgress>;
+  resetUserOnboarding(userId: string): Promise<boolean>;
+  getOnboardingAnalytics(): Promise<any>;
+
+  // User Preferences
+  getUserPreferences(userId: string): Promise<UserPreferences | undefined>;
+  updateUserPreferences(userId: string, preferences: Partial<UserPreferences>): Promise<UserPreferences>;
+  createUserPreferences(preferences: InsertUserPreferences): Promise<UserPreferences>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1172,6 +1192,125 @@ export class DatabaseStorage implements IStorage {
       );
 
     return userPermissions.length > 0;
+  }
+
+  // Onboarding Progress Methods
+  async getUserCompletedOnboardingSteps(userId: string): Promise<string[]> {
+    const completedSteps = await db
+      .select({ stepId: onboardingProgress.stepId })
+      .from(onboardingProgress)
+      .where(
+        and(
+          eq(onboardingProgress.userId, userId),
+          eq(onboardingProgress.completed, true)
+        )
+      );
+    
+    return completedSteps.map(step => step.stepId);
+  }
+
+  async markOnboardingStepCompleted(userId: string, stepId: string): Promise<OnboardingProgress> {
+    const [progressRecord] = await db
+      .insert(onboardingProgress)
+      .values({
+        userId,
+        stepId,
+        completed: true,
+        completedAt: new Date()
+      })
+      .onConflictDoUpdate({
+        target: [onboardingProgress.userId, onboardingProgress.stepId],
+        set: {
+          completed: true,
+          completedAt: new Date()
+        }
+      })
+      .returning();
+    
+    return progressRecord;
+  }
+
+  async resetUserOnboarding(userId: string): Promise<boolean> {
+    const result = await db
+      .delete(onboardingProgress)
+      .where(eq(onboardingProgress.userId, userId));
+    
+    return (result.rowCount || 0) > 0;
+  }
+
+  async getOnboardingAnalytics(): Promise<any> {
+    // Get total users
+    const [totalUsersResult] = await db
+      .select({ count: db.count() })
+      .from(users);
+    
+    const totalUsers = totalUsersResult?.count || 0;
+
+    // Get users who started onboarding
+    const usersStartedResult = await db
+      .select({ count: db.count() })
+      .from(onboardingProgress)
+      .groupBy(onboardingProgress.userId);
+    
+    const usersStartedOnboarding = usersStartedResult.length;
+
+    // Get users who completed the welcome step (assumed as "started")
+    const [usersCompletedWelcome] = await db
+      .select({ count: db.count() })
+      .from(onboardingProgress)
+      .where(
+        and(
+          eq(onboardingProgress.stepId, 'onboarding-complete'),
+          eq(onboardingProgress.completed, true)
+        )
+      );
+    
+    const usersCompletedOnboarding = usersCompletedWelcome?.count || 0;
+
+    return {
+      totalUsers,
+      usersStartedOnboarding,
+      usersCompletedOnboarding,
+      averageCompletionTime: 0, // Can be implemented with time tracking
+      mostSkippedSteps: [],
+      departmentBreakdown: [],
+      roleBreakdown: []
+    };
+  }
+
+  // User Preferences Methods
+  async getUserPreferences(userId: string): Promise<UserPreferences | undefined> {
+    const [preferences] = await db
+      .select()
+      .from(userPreferences)
+      .where(eq(userPreferences.userId, userId))
+      .limit(1);
+    
+    return preferences;
+  }
+
+  async updateUserPreferences(userId: string, preferences: Partial<UserPreferences>): Promise<UserPreferences> {
+    const [updatedPreferences] = await db
+      .update(userPreferences)
+      .set({ ...preferences, updatedAt: new Date() })
+      .where(eq(userPreferences.userId, userId))
+      .returning();
+    
+    if (!updatedPreferences) {
+      // Create if doesn't exist
+      return this.createUserPreferences({ userId, ...preferences } as InsertUserPreferences);
+    }
+    
+    return updatedPreferences;
+  }
+
+  async createUserPreferences(preferences: InsertUserPreferences): Promise<UserPreferences> {
+    const [newPreferences] = await db
+      .insert(userPreferences)
+      .values(preferences)
+      .returning();
+    
+    return newPreferences;
   }
 }
 

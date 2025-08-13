@@ -110,6 +110,7 @@ export const auditLogs = pgTable("audit_logs", {
   resourceId: varchar("resource_id", { length: 100 }),
   oldValues: jsonb("old_values"),
   newValues: jsonb("new_values"),
+  details: jsonb("details"),
   ipAddress: varchar("ip_address", { length: 45 }),
   userAgent: text("user_agent"),
   success: boolean("success").default(true),
@@ -121,6 +122,68 @@ export const auditLogs = pgTable("audit_logs", {
   index("audit_logs_resource_idx").on(table.resource),
   index("audit_logs_created_at_idx").on(table.createdAt),
 ]);
+
+// Onboarding Progress Table
+export const onboardingProgress = pgTable("onboarding_progress", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull(),
+  stepId: varchar("step_id", { length: 100 }).notNull(),
+  completed: boolean("completed").default(false),
+  completedAt: timestamp("completed_at"),
+  timeSpentMinutes: integer("time_spent_minutes").default(0),
+  skipped: boolean("skipped").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  unique().on(table.userId, table.stepId),
+  index("onboarding_progress_user_id_idx").on(table.userId),
+]);
+
+// Onboarding Tasks Table (for custom tasks and tracking)
+export const onboardingTasks = pgTable("onboarding_tasks", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull(),
+  taskType: varchar("task_type", { length: 50 }).notNull(), // 'tutorial', 'interactive', 'setup'
+  taskId: varchar("task_id", { length: 100 }).notNull(),
+  taskTitle: varchar("task_title", { length: 200 }).notNull(),
+  status: varchar("status", { length: 20 }).default("pending"), // 'pending', 'in_progress', 'completed', 'skipped'
+  startedAt: timestamp("started_at"),
+  completedAt: timestamp("completed_at"),
+  data: jsonb("data").default({}),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// User Preferences Table
+export const userPreferences = pgTable("user_preferences", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().unique(),
+  theme: varchar("theme", { length: 20 }).default("light"), // 'light', 'dark', 'auto'
+  language: varchar("language", { length: 10 }).default("en"), // 'en', 'fr', 'es', etc.
+  timezone: varchar("timezone", { length: 50 }).default("UTC"),
+  notifications: jsonb("notifications").default({
+    email: true,
+    browser: true,
+    sms: false,
+    onboarding: true
+  }),
+  onboardingPreferences: jsonb("onboarding_preferences").default({
+    showHints: true,
+    autoProgress: false,
+    skipOptionalSteps: false,
+    preferredPace: "normal" // 'slow', 'normal', 'fast'
+  }),
+  workPreferences: jsonb("work_preferences").default({
+    defaultDashboard: "overview",
+    showWelcomeMessage: true,
+    compactMode: false
+  }),
+  privacySettings: jsonb("privacy_settings").default({
+    shareAnalytics: true,
+    allowPersonalization: true,
+    trackUsagePatterns: true
+  }),
+  updatedAt: timestamp("updated_at").defaultNow(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
 
 // Database sources table
 export const databaseSources = pgTable("database_sources", {
@@ -315,6 +378,23 @@ export const insertDataMaskingRuleSchema = createInsertSchema(dataMaskingRules).
   createdAt: true,
 });
 
+// Onboarding schemas
+export const insertOnboardingProgressSchema = createInsertSchema(onboardingProgress).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertOnboardingTaskSchema = createInsertSchema(onboardingTasks).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertUserPreferencesSchema = createInsertSchema(userPreferences).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Type definitions for user and auth
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
@@ -346,6 +426,16 @@ export type IntentPermission = typeof intentPermissions.$inferSelect;
 
 export type InsertDataMaskingRule = z.infer<typeof insertDataMaskingRuleSchema>;
 export type DataMaskingRule = typeof dataMaskingRules.$inferSelect;
+
+// Onboarding types
+export type InsertOnboardingProgress = z.infer<typeof insertOnboardingProgressSchema>;
+export type OnboardingProgress = typeof onboardingProgress.$inferSelect;
+
+export type InsertOnboardingTask = z.infer<typeof insertOnboardingTaskSchema>;
+export type OnboardingTask = typeof onboardingTasks.$inferSelect;
+
+export type InsertUserPreferences = z.infer<typeof insertUserPreferencesSchema>;
+export type UserPreferences = typeof userPreferences.$inferSelect;
 
 // Enums for permissions and security
 export const SecurityClearance = z.enum(["basic", "confidential", "secret", "top-secret"]);
@@ -502,19 +592,6 @@ export const notifications = pgTable("notifications", {
   expiresAt: timestamp("expires_at"),
   createdAt: timestamp("created_at").defaultNow(),
   readAt: timestamp("read_at"),
-});
-
-
-
-export const userPreferences = pgTable("user_preferences", {
-  id: serial("id").primaryKey(),
-  userId: varchar("user_id").notNull(),
-  preferences: jsonb("preferences").default({}),
-  theme: varchar("theme", { length: 20 }).default("light"),
-  language: varchar("language", { length: 10 }).default("en"),
-  timezone: varchar("timezone", { length: 50 }).default("UTC"),
-  notifications: jsonb("notifications").default({}),
-  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 // Performance & Monitoring Tables

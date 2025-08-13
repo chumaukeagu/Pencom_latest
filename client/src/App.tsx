@@ -21,6 +21,7 @@ import DocumentSummarization from "@/pages/document-summarization";
 import IntentAuthorization from "@/pages/intent-authorization";
 import AdvancedUpload from "@/pages/advanced-upload";
 import RedactionManagement from "@/pages/redaction-management";
+import Onboarding from "@/pages/Onboarding";
 import AuthPage from "@/pages/auth";
 import NotFound from "@/pages/not-found";
 import { AuthProvider } from "@/hooks/use-auth";
@@ -28,6 +29,7 @@ import ProtectedRoute from "@/components/protected-route";
 import RoleRestrictedRoute from "@/components/role-restricted-route";
 import GlobalDragOverlay from "@/components/global-drag-overlay";
 import DocumentUpload from "@/components/document-upload";
+import OnboardingIndicator from "@/components/onboarding-indicator";
 import { I18nProvider } from "@/components/i18n-provider";
 import { useState } from "react";
 
@@ -39,6 +41,7 @@ function Router() {
       
       {/* Protected routes */}
       <Route path="/" component={() => <ProtectedRoute><Chat /></ProtectedRoute>} />
+      <Route path="/onboarding" component={() => <ProtectedRoute><Onboarding /></ProtectedRoute>} />
       <Route path="/chat/:id?" component={() => <ProtectedRoute><Chat /></ProtectedRoute>} />
       <Route path="/ai-query" component={() => <ProtectedRoute><AIQuery /></ProtectedRoute>} />
       <Route path="/policy-search" component={() => <ProtectedRoute><PolicySearch /></ProtectedRoute>} />
@@ -196,6 +199,7 @@ function App() {
           <TooltipProvider>
             <Toaster />
             <Router />
+            <OnboardingIndicator />
             <GlobalDragOverlay onFileSelect={handleGlobalFileSelect} />
           
           {/* Global Upload Modal */}

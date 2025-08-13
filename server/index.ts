@@ -6,6 +6,7 @@ import { initializeEnterpriseDatabase } from "./init-enterprise-tables";
 import { initializeIntentPermissions } from "./init-intent-permissions";
 import { initializeUserPasswords } from "./init-user-passwords";
 import { initializeRBAC } from "./init-rbac";
+import { initializeOnboardingTables } from "./init-onboarding";
 
 const app = express();
 app.use(express.json());
@@ -60,6 +61,8 @@ app.use((req, res, next) => {
     await initializeIntentPermissions();
     await initializeUserPasswords();
     await initializeRBAC();
+
+    await initializeOnboardingTables();
 
     const server = await registerRoutes(app);
 

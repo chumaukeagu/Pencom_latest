@@ -7,6 +7,7 @@ import { DatabaseIntegrationService } from "./services/database-integration";
 import { optionalAuth } from "./services/auth";
 import { externalDataService } from "./services/external-data";
 import authRoutes from "./routes/auth";
+import onboardingRoutes from "./routes/onboarding";
 import { 
   insertConversationSchema, 
   insertMessageSchema, 
@@ -57,6 +58,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Authentication routes
   app.use("/api/auth", authRoutes);
+  app.use("/api/onboarding", onboardingRoutes);
   
   // Apply optional authentication to all API routes
   app.use("/api", optionalAuth);
