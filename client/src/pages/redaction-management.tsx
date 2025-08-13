@@ -108,6 +108,7 @@ export default function RedactionManagement() {
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { t } = useI18n();
 
   // Fetch redaction rules
   const { data: rules = [], isLoading: rulesLoading } = useQuery<RedactionRule[]>({
@@ -296,20 +297,20 @@ export default function RedactionManagement() {
   };
 
   return (
-    <div className="p-8 space-y-8 max-w-7xl mx-auto">
-      <div className="flex items-center space-x-4">
-        <div className="bg-red-50 border border-red-200 rounded-lg p-3">
-          <Shield className="h-8 w-8 text-red-600" />
-        </div>
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">
-            AI Redaction Management
-          </h1>
-          <p className="text-gray-600 text-lg">
-            Advanced PII/PHI detection and redaction with real-time processing
-          </p>
-        </div>
-      </div>
+    <UnifiedLayout title={t('redactionManagement.title', 'AI Redaction Management')}>
+      <div className="p-6">
+        <div className="max-w-6xl mx-auto space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900 flex items-center">
+                <Shield className="h-6 w-6 mr-2" />
+                {t('redactionManagement.title', 'AI Redaction Management')}
+              </h1>
+              <p className="text-gray-600 mt-1">
+                {t('redactionManagement.description', 'Advanced PII/PHI detection and redaction with real-time processing')}
+              </p>
+            </div>
+          </div>
 
       {/* Error Messages */}
       {(statsError || complianceError) && (
@@ -808,6 +809,8 @@ export default function RedactionManagement() {
           console.log('Import file:', e.target.files?.[0]);
         }}
       />
-    </div>
+        </div>
+      </div>
+    </UnifiedLayout>
   );
 }
