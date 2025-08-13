@@ -24,6 +24,7 @@ import RedactionManagement from "@/pages/redaction-management";
 import Onboarding from "@/pages/Onboarding";
 import UserManagement from "@/pages/user-management";
 import AuthPage from "@/pages/auth";
+import Login from "@/pages/login";
 import NotFound from "@/pages/not-found";
 import { AuthProvider } from "@/hooks/use-auth";
 import ProtectedRoute from "@/components/protected-route";
@@ -39,6 +40,7 @@ function Router() {
     <Switch>
       {/* Public routes */}
       <Route path="/auth" component={AuthPage} />
+      <Route path="/login" component={Login} />
       
       {/* Protected routes */}
       <Route path="/" component={() => <ProtectedRoute><Chat /></ProtectedRoute>} />

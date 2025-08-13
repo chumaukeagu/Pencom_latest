@@ -14,10 +14,12 @@ export async function apiRequest(
 ): Promise<Response> {
   const headers: Record<string, string> = data ? { "Content-Type": "application/json" } : {};
   
-  // Add authentication token if available
-  const token = localStorage.getItem('auth_token');
-  if (token) {
+  // Add authentication headers if available
+  const token = localStorage.getItem('authToken');
+  const sessionToken = localStorage.getItem('sessionToken');
+  if (token && sessionToken) {
     headers["Authorization"] = `Bearer ${token}`;
+    headers["X-Session-Token"] = sessionToken;
   }
 
   const res = await fetch(url, {
@@ -39,10 +41,12 @@ export const getQueryFn: <T>(options: {
   async ({ queryKey }) => {
     const headers: Record<string, string> = {};
     
-    // Add authentication token if available
-    const token = localStorage.getItem('auth_token');
-    if (token) {
+    // Add authentication headers if available
+    const token = localStorage.getItem('authToken');
+    const sessionToken = localStorage.getItem('sessionToken');
+    if (token && sessionToken) {
       headers["Authorization"] = `Bearer ${token}`;
+      headers["X-Session-Token"] = sessionToken;
     }
 
     const res = await fetch(queryKey.join("/") as string, {

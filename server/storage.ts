@@ -1195,44 +1195,30 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Additional user management methods
-  async getUsersWithRolesAndDepartments(): Promise<UserWithRole[]> {
-    const usersWithRoles = await db
-      .select({
-        id: users.id,
-        email: users.email,
-        firstName: users.firstName,
-        lastName: users.lastName,
-        phoneNumber: users.phoneNumber,
-        departmentId: users.departmentId,
-        securityClearance: users.securityClearance,
-        isActive: users.isActive,
-        isLocked: users.isLocked,
-        mustChangePassword: users.mustChangePassword,
-        mfaEnabled: users.mfaEnabled,
-        lastLoginAt: users.lastLoginAt,
-        createdAt: users.createdAt,
-        updatedAt: users.updatedAt,
-        role: {
-          id: roles.id,
-          name: roles.name,
-          permissions: roles.permissions,
-          canAccessAllDepartments: roles.canAccessAllDepartments,
-          canManageUsers: roles.canManageUsers,
-          canManageRoles: roles.canManageRoles,
-          canViewAuditLogs: roles.canViewAuditLogs
-        },
-        department: {
-          id: departments.id,
-          name: departments.name,
-          code: departments.code
-        }
-      })
-      .from(users)
-      .leftJoin(userRoles, eq(users.id, userRoles.userId))
-      .leftJoin(roles, eq(userRoles.roleId, roles.id))
-      .leftJoin(departments, eq(users.departmentId, departments.id));
-    
-    return usersWithRoles;
+  async getUsersWithRolesAndDepartments(): Promise<any[]> {
+    try {
+      // First get all users
+      const allUsers = await db.select().from(users);
+      
+      // Then get roles and departments separately to avoid join issues
+      const allRoles = await db.select().from(roles);
+      const allDepartments = await db.select().from(departments);
+      
+      // Manually join the data
+      return allUsers.map(user => {
+        const role = allRoles.find(r => r.id === user.roleId);
+        const department = allDepartments.find(d => d.id === user.departmentId);
+        
+        return {
+          ...user,
+          role: role || null,
+          department: department || null
+        };
+      });
+    } catch (error) {
+      console.error('Error in getUsersWithRolesAndDepartments:', error);
+      throw error;
+    }
   }
 
   async createUser(userData: InsertUser): Promise<User> {
@@ -1252,18 +1238,18 @@ export class DatabaseStorage implements IStorage {
     return updatedUser;
   }
 
-  async assignRoleToUser(assignment: InsertUserRole): Promise<UserRole> {
-    const [newAssignment] = await db
-      .insert(userRoles)
-      .values(assignment)
-      .returning();
-    return newAssignment;
+  async assignRoleToUser(userId: string, roleId: number): Promise<void> {
+    await db
+      .update(users)
+      .set({ roleId })
+      .where(eq(users.id, userId));
   }
 
-  async removeAllRolesFromUser(userId: string): Promise<void> {
+  async removeRoleFromUser(userId: string): Promise<void> {
     await db
-      .delete(userRoles)
-      .where(eq(userRoles.userId, userId));
+      .update(users)
+      .set({ roleId: null })
+      .where(eq(users.id, userId));
   }
 
   async getUsersByRole(roleName: string): Promise<UserWithRole[]> {
@@ -1299,8 +1285,7 @@ export class DatabaseStorage implements IStorage {
         }
       })
       .from(users)
-      .leftJoin(userRoles, eq(users.id, userRoles.userId))
-      .leftJoin(roles, eq(userRoles.roleId, roles.id))
+      .leftJoin(roles, eq(users.roleId, roles.id))
       .leftJoin(departments, eq(users.departmentId, departments.id))
       .where(eq(roles.name, roleName));
     
