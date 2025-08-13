@@ -22,6 +22,7 @@ import IntentAuthorization from "@/pages/intent-authorization";
 import AdvancedUpload from "@/pages/advanced-upload";
 import RedactionManagement from "@/pages/redaction-management";
 import Onboarding from "@/pages/Onboarding";
+import UserManagement from "@/pages/user-management";
 import AuthPage from "@/pages/auth";
 import NotFound from "@/pages/not-found";
 import { AuthProvider } from "@/hooks/use-auth";
@@ -167,6 +168,17 @@ function Router() {
             fallbackDescription="Intent-level authorization management is restricted to administrators only as it controls core security permissions."
           >
             <IntentAuthorization />
+          </RoleRestrictedRoute>
+        </ProtectedRoute>
+      } />
+      <Route path="/user-management" component={() => 
+        <ProtectedRoute>
+          <RoleRestrictedRoute 
+            requiredPermission="canManageUsers"
+            fallbackTitle="Administrator Access Required"
+            fallbackDescription="User management is restricted to administrators only as it controls user accounts and permissions."
+          >
+            <UserManagement />
           </RoleRestrictedRoute>
         </ProtectedRoute>
       } />

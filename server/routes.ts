@@ -36,6 +36,7 @@ import redactionRoutes from "./routes/redaction";
 import testRedactionRoutes from "./routes/test-redaction";
 import externalSourcesRoutes from "./routes/external-sources";
 import testDatabaseConnectionRoutes from "./routes/test-database-connection";
+import userManagementRoutes from "./routes/user-management";
 import { adminOnlyMiddleware, managerOrAdminMiddleware, AuthenticatedRequest } from "./middleware/admin-only";
 
 
@@ -64,6 +65,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Protected routes (require authentication)
   app.use("/api/onboarding", onboardingRoutes);
+  app.use("/api/user-management", userManagementRoutes);
 
   // Get all conversations
   app.get("/api/conversations", async (req, res) => {

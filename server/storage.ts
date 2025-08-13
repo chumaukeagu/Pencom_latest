@@ -1194,6 +1194,119 @@ export class DatabaseStorage implements IStorage {
     return userPermissions.length > 0;
   }
 
+  // Additional user management methods
+  async getUsersWithRolesAndDepartments(): Promise<UserWithRole[]> {
+    const usersWithRoles = await db
+      .select({
+        id: users.id,
+        email: users.email,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        phoneNumber: users.phoneNumber,
+        departmentId: users.departmentId,
+        securityClearance: users.securityClearance,
+        isActive: users.isActive,
+        isLocked: users.isLocked,
+        mustChangePassword: users.mustChangePassword,
+        mfaEnabled: users.mfaEnabled,
+        lastLoginAt: users.lastLoginAt,
+        createdAt: users.createdAt,
+        updatedAt: users.updatedAt,
+        role: {
+          id: roles.id,
+          name: roles.name,
+          permissions: roles.permissions,
+          canAccessAllDepartments: roles.canAccessAllDepartments,
+          canManageUsers: roles.canManageUsers,
+          canManageRoles: roles.canManageRoles,
+          canViewAuditLogs: roles.canViewAuditLogs
+        },
+        department: {
+          id: departments.id,
+          name: departments.name,
+          code: departments.code
+        }
+      })
+      .from(users)
+      .leftJoin(userRoles, eq(users.id, userRoles.userId))
+      .leftJoin(roles, eq(userRoles.roleId, roles.id))
+      .leftJoin(departments, eq(users.departmentId, departments.id));
+    
+    return usersWithRoles;
+  }
+
+  async createUser(userData: InsertUser): Promise<User> {
+    const [newUser] = await db
+      .insert(users)
+      .values(userData)
+      .returning();
+    return newUser;
+  }
+
+  async updateUser(id: string, userData: Partial<User>): Promise<User> {
+    const [updatedUser] = await db
+      .update(users)
+      .set({ ...userData, updatedAt: new Date() })
+      .where(eq(users.id, id))
+      .returning();
+    return updatedUser;
+  }
+
+  async assignRoleToUser(assignment: InsertUserRole): Promise<UserRole> {
+    const [newAssignment] = await db
+      .insert(userRoles)
+      .values(assignment)
+      .returning();
+    return newAssignment;
+  }
+
+  async removeAllRolesFromUser(userId: string): Promise<void> {
+    await db
+      .delete(userRoles)
+      .where(eq(userRoles.userId, userId));
+  }
+
+  async getUsersByRole(roleName: string): Promise<UserWithRole[]> {
+    const usersWithRole = await db
+      .select({
+        id: users.id,
+        email: users.email,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        phoneNumber: users.phoneNumber,
+        departmentId: users.departmentId,
+        securityClearance: users.securityClearance,
+        isActive: users.isActive,
+        isLocked: users.isLocked,
+        mustChangePassword: users.mustChangePassword,
+        mfaEnabled: users.mfaEnabled,
+        lastLoginAt: users.lastLoginAt,
+        createdAt: users.createdAt,
+        updatedAt: users.updatedAt,
+        role: {
+          id: roles.id,
+          name: roles.name,
+          permissions: roles.permissions,
+          canAccessAllDepartments: roles.canAccessAllDepartments,
+          canManageUsers: roles.canManageUsers,
+          canManageRoles: roles.canManageRoles,
+          canViewAuditLogs: roles.canViewAuditLogs
+        },
+        department: {
+          id: departments.id,
+          name: departments.name,
+          code: departments.code
+        }
+      })
+      .from(users)
+      .leftJoin(userRoles, eq(users.id, userRoles.userId))
+      .leftJoin(roles, eq(userRoles.roleId, roles.id))
+      .leftJoin(departments, eq(users.departmentId, departments.id))
+      .where(eq(roles.name, roleName));
+    
+    return usersWithRole;
+  }
+
   // Onboarding Progress Methods
   async getUserCompletedOnboardingSteps(userId: string): Promise<string[]> {
     const completedSteps = await db
