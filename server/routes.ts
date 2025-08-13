@@ -34,6 +34,7 @@ import advancedUploadRoutes from "./routes/advanced-upload";
 import redactionRoutes from "./routes/redaction";
 import testRedactionRoutes from "./routes/test-redaction";
 import externalSourcesRoutes from "./routes/external-sources";
+import testDatabaseConnectionRoutes from "./routes/test-database-connection";
 import { adminOnlyMiddleware, managerOrAdminMiddleware, AuthenticatedRequest } from "./middleware/admin-only";
 
 
@@ -499,6 +500,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.use("/api/redaction", adminOnlyMiddleware, redactionRoutes); // ADMIN ONLY - AI Redaction System
   app.use("/api/test-redaction", testRedactionRoutes); // Test endpoint for debugging
   app.use("/api/external-sources", externalSourcesRoutes); // ADMIN ONLY - External Data Sources
+  app.use("/api/database", adminOnlyMiddleware, testDatabaseConnectionRoutes); // ADMIN ONLY - Database Connection Test
 
   const httpServer = createServer(app);
   return httpServer;

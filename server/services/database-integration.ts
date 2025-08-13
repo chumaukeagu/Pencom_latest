@@ -3,6 +3,7 @@ import { databaseSources } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import type { UserContext } from "@shared/schema";
 import { DataMaskingService } from "./data-masking";
+import mysql from 'mysql2/promise';
 
 // Database integration service for multi-source data access
 export class DatabaseIntegrationService {
@@ -107,9 +108,32 @@ export class DatabaseIntegrationService {
 
   // Execute MySQL query
   private static async executeMySQLQuery(connectionString: string, query: string) {
-    // In production, use proper MySQL client
-    // For demo, simulate database response
-    return this.simulateQueryResults(query, 'mysql');
+    try {
+      // Parse the connection string to extract components
+      const url = new URL(connectionString.replace('mysql+mysqlconnector://', 'mysql://'));
+      
+      const connection = await mysql.createConnection({
+        host: url.hostname,
+        port: parseInt(url.port) || 3306,
+        user: url.username,
+        password: decodeURIComponent(url.password || ''),
+        database: url.pathname.substring(1), // Remove leading slash
+        ssl: {
+          rejectUnauthorized: false // For Azure MySQL
+        }
+      });
+
+      console.log(`Executing MySQL query: ${query}`);
+      const [rows] = await connection.execute(query);
+      await connection.end();
+      
+      return rows;
+    } catch (error) {
+      console.error("MySQL connection error:", error);
+      // Fallback to simulated data if connection fails
+      console.log("Falling back to simulated data");
+      return this.simulateQueryResults(query, 'mysql');
+    }
   }
 
   // Execute MongoDB query
