@@ -25,12 +25,12 @@ export const adminOnlyMiddleware = (req: AuthenticatedRequest, res: Response, ne
     req.user = decoded;
 
     // Check if user is administrator (roleId === 1)
-    if (req.user.roleId !== 1) {
+    if (req.user?.roleId !== 1) {
       return res.status(403).json({ 
         error: 'Access denied', 
         message: 'Administrator privileges required for this operation',
         requiredRole: 'Administrator',
-        userRole: getRoleName(req.user.roleId)
+        userRole: req.user ? getRoleName(req.user.roleId) : 'Unknown'
       });
     }
 
@@ -58,15 +58,15 @@ export const managerOrAdminMiddleware = (req: AuthenticatedRequest, res: Respons
     req.user = decoded;
 
     // Check if user is administrator (1) or manager (2, 3)
-    const isAdmin = req.user.roleId === 1;
-    const isManager = req.user.roleId === 2 || req.user.roleId === 3;
+    const isAdmin = req.user?.roleId === 1;
+    const isManager = req.user?.roleId === 2 || req.user?.roleId === 3;
     
     if (!isAdmin && !isManager) {
       return res.status(403).json({ 
         error: 'Access denied', 
         message: 'Administrator or Manager privileges required for this operation',
         requiredRole: 'Administrator or Manager',
-        userRole: getRoleName(req.user.roleId)
+        userRole: req.user ? getRoleName(req.user.roleId) : 'Unknown'
       });
     }
 

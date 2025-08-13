@@ -12,7 +12,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Plus, Edit, Trash2, ExternalLink, Globe } from 'lucide-react';
+import { Plus, Edit, Trash2, ExternalLink, Globe, AlertTriangle, Lock } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 import UnifiedLayout from '@/components/unified-layout';
@@ -46,15 +46,32 @@ export default function ExternalSources() {
   const queryClient = useQueryClient();
   const { t } = useI18n();
 
-  const { data: sources, isLoading } = useQuery({
+  const { data: sources, isLoading, error } = useQuery({
     queryKey: ['/api/external-sources'],
     queryFn: async () => {
+      const token = localStorage.getItem('auth_token');
+      if (!token) {
+        throw new Error('Authentication required. Please login as an administrator.');
+      }
+      
       const response = await fetch('/api/external-sources', {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('auth_token')}`
+          'Authorization': `Bearer ${token}`
         }
       });
-      if (!response.ok) throw new Error('Failed to fetch external sources');
+      
+      if (response.status === 401) {
+        throw new Error('Authentication failed. Please login as an administrator.');
+      }
+      
+      if (response.status === 403) {
+        throw new Error('Administrator privileges required to manage external sources.');
+      }
+      
+      if (!response.ok) {
+        throw new Error('Failed to fetch external sources');
+      }
+      
       return response.json();
     }
   });
@@ -164,9 +181,53 @@ export default function ExternalSources() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-      </div>
+      <UnifiedLayout title={t('externalSources.title', 'External Data Sources')}>
+        <div className="flex items-center justify-center min-h-[400px]">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+        </div>
+      </UnifiedLayout>
+    );
+  }
+
+  if (error) {
+    return (
+      <UnifiedLayout title={t('externalSources.title', 'External Data Sources')}>
+        <div className="p-6">
+          <div className="max-w-4xl mx-auto">
+            <Card className="border-red-200 bg-red-50">
+              <CardContent className="p-8 text-center">
+                <div className="flex flex-col items-center space-y-4">
+                  <div className="bg-red-100 p-3 rounded-full">
+                    <Lock className="h-8 w-8 text-red-600" />
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-semibold text-red-800 mb-2">
+                      Authentication Required
+                    </h2>
+                    <p className="text-red-700 mb-4">
+                      {(error as Error)?.message || 'You need administrator privileges to access external data sources.'}
+                    </p>
+                    <div className="bg-white p-4 rounded-lg border border-red-200 text-left">
+                      <h3 className="font-medium text-red-800 mb-2">To access this page:</h3>
+                      <ol className="text-sm text-red-700 space-y-1">
+                        <li>1. Login using the admin account: <code className="bg-red-100 px-2 py-1 rounded">admin@pencom.gov.ng</code></li>
+                        <li>2. Use the password: <code className="bg-red-100 px-2 py-1 rounded">@Sn123456.</code></li>
+                        <li>3. Only administrators can manage external data sources</li>
+                      </ol>
+                    </div>
+                    <Button 
+                      className="mt-4" 
+                      onClick={() => window.location.href = '/auth'}
+                    >
+                      Go to Login Page
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </UnifiedLayout>
     );
   }
 
