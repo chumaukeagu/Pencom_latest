@@ -19,6 +19,11 @@ import {
   Eye,
   Globe,
   Link,
+  Table,
+  Key,
+  Hash,
+  Calendar,
+  FileText,
 } from "lucide-react";
 import UnifiedLayout from "@/components/unified-layout";
 import { useToast } from "@/hooks/use-toast";
@@ -89,6 +94,11 @@ export default function DatabaseSources() {
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [testingConnection, setTestingConnection] = useState<number | null>(null);
   const [previewingData, setPreviewingData] = useState<number | null>(null);
+  const [viewingTables, setViewingTables] = useState<number | null>(null);
+  const [showPreviewDialog, setShowPreviewDialog] = useState(false);
+  const [showTablesDialog, setShowTablesDialog] = useState(false);
+  const [previewResult, setPreviewResult] = useState<any>(null);
+  const [tablesData, setTablesData] = useState<any>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { t } = useI18n();
@@ -165,12 +175,21 @@ export default function DatabaseSources() {
   const previewData = async (sourceId: number) => {
     setPreviewingData(sourceId);
     try {
-      await apiRequest("GET", `/api/data-integration/preview/${sourceId}`);
-      toast({
-        title: t('databaseSources.previewTitle', "Data Preview"),
-        description: t('databaseSources.previewSuccess', "Data preview generated successfully"),
-      });
+      const response = await fetch(`/api/data-integration/preview/${sourceId}`);
+      const result = await response.json();
+      
+      if (result.success) {
+        setPreviewResult(result);
+        setShowPreviewDialog(true);
+        toast({
+          title: t('common.success', "Preview Success"),
+          description: t('databaseSources.previewSuccess', "Data preview completed successfully"),
+        });
+      } else {
+        throw new Error(result.error || 'Preview failed');
+      }
     } catch (error: any) {
+      console.error('Preview error:', error);
       toast({
         title: t('common.error', "Preview Error"),
         description: error.message || t('databaseSources.previewError', "Failed to preview data"),
@@ -178,6 +197,34 @@ export default function DatabaseSources() {
       });
     } finally {
       setPreviewingData(null);
+    }
+  };
+
+  const viewTables = async (sourceId: number) => {
+    setViewingTables(sourceId);
+    try {
+      const response = await fetch(`/api/data-integration/tables/${sourceId}`);
+      const result = await response.json();
+      
+      if (result.success) {
+        setTablesData(result);
+        setShowTablesDialog(true);
+        toast({
+          title: t('common.success', "Tables Loaded"),
+          description: `Found ${result.tables.length} tables in database`,
+        });
+      } else {
+        throw new Error(result.error || 'Failed to load tables');
+      }
+    } catch (error: any) {
+      console.error('Tables error:', error);
+      toast({
+        title: t('common.error', "Tables Error"),
+        description: error.message || 'Failed to load table structure',
+        variant: "destructive",
+      });
+    } finally {
+      setViewingTables(null);
     }
   };
 
@@ -349,6 +396,19 @@ export default function DatabaseSources() {
                                     <Eye className="h-4 w-4" />
                                   )}
                                   {t('common.preview', 'Preview')}
+                                </Button>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => viewTables(source.id)}
+                                  disabled={viewingTables === source.id}
+                                >
+                                  {viewingTables === source.id ? (
+                                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current" />
+                                  ) : (
+                                    <Table className="h-4 w-4" />
+                                  )}
+                                  View Tables
                                 </Button>
                               </div>
                             </div>
@@ -555,6 +615,242 @@ export default function DatabaseSources() {
               </DialogFooter>
             </form>
           </Form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Data Preview Dialog */}
+      <Dialog open={showPreviewDialog} onOpenChange={setShowPreviewDialog}>
+        <DialogContent className="max-w-4xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Eye className="h-5 w-5" />
+              Database Preview - {previewResult?.sourceName}
+            </DialogTitle>
+            <DialogDescription>
+              Preview of data from {previewResult?.sourceName}. {previewResult?.message}
+            </DialogDescription>
+          </DialogHeader>
+          
+          {previewResult && (
+            <div className="space-y-4">
+              {/* Connection Status */}
+              <div className="flex items-center gap-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+                <AlertCircle className="h-5 w-5 text-yellow-600" />
+                <div>
+                  <p className="font-medium text-yellow-800">Connection Status: {previewResult.connectionStatus}</p>
+                  <p className="text-sm text-yellow-600">{previewResult.note}</p>
+                </div>
+              </div>
+
+              {/* Summary Statistics */}
+              {previewResult.summary && (
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <div className="text-2xl font-bold text-blue-600">{previewResult.summary.totalTables}</div>
+                      <div className="text-sm text-gray-600">Total Tables</div>
+                    </CardContent>
+                  </Card>
+                  <Card>
+                    <CardContent className="p-4">
+                      <div className="text-2xl font-bold text-green-600">{previewResult.summary.totalRecords.toLocaleString()}</div>
+                      <div className="text-sm text-gray-600">Total Records</div>
+                    </CardContent>
+                  </Card>
+                  <Card>
+                    <CardContent className="p-4">
+                      <div className="text-2xl font-bold text-purple-600">{previewResult.summary.databaseEngine}</div>
+                      <div className="text-sm text-gray-600">Database Engine</div>
+                    </CardContent>
+                  </Card>
+                  <Card>
+                    <CardContent className="p-4">
+                      <div className="text-2xl font-bold text-orange-600">{previewResult.data.length}</div>
+                      <div className="text-sm text-gray-600">Sample Records</div>
+                    </CardContent>
+                  </Card>
+                </div>
+              )}
+
+              {/* Data Preview Table */}
+              <div className="border rounded-lg overflow-hidden">
+                <div className="bg-gray-50 px-4 py-2 border-b">
+                  <h3 className="font-medium">Sample Data ({previewResult.data.length} records)</h3>
+                </div>
+                <div className="overflow-x-auto max-h-96">
+                  <table className="w-full text-sm">
+                    <thead className="bg-gray-50 border-b">
+                      <tr>
+                        {previewResult.data[0] && Object.keys(previewResult.data[0]).map((key: string) => (
+                          <th key={key} className="px-4 py-2 text-left font-medium text-gray-900">
+                            {key.replace(/_/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase())}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {previewResult.data.map((row: any, index: number) => (
+                        <tr key={index} className="border-b hover:bg-gray-50">
+                          {Object.values(row).map((value: any, colIndex: number) => (
+                            <td key={colIndex} className="px-4 py-2">
+                              {typeof value === 'number' ? value.toLocaleString() : String(value)}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Tables Structure Dialog */}
+      <Dialog open={showTablesDialog} onOpenChange={setShowTablesDialog}>
+        <DialogContent className="max-w-6xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Table className="h-5 w-5" />
+              Database Tables - {tablesData?.sourceName}
+            </DialogTitle>
+            <DialogDescription>
+              Table structure and schema information for {tablesData?.sourceName}
+            </DialogDescription>
+          </DialogHeader>
+          
+          {tablesData && (
+            <div className="space-y-6">
+              {/* Database Summary */}
+              <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+                <Card>
+                  <CardContent className="p-4">
+                    <div className="text-2xl font-bold text-blue-600">{tablesData.summary.totalTables}</div>
+                    <div className="text-sm text-gray-600">Tables</div>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardContent className="p-4">
+                    <div className="text-2xl font-bold text-green-600">{tablesData.summary.totalRecords.toLocaleString()}</div>
+                    <div className="text-sm text-gray-600">Records</div>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardContent className="p-4">
+                    <div className="text-lg font-bold text-purple-600">{tablesData.summary.totalSize}</div>
+                    <div className="text-sm text-gray-600">Total Size</div>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardContent className="p-4">
+                    <div className="text-lg font-bold text-orange-600">{tablesData.summary.databaseEngine}</div>
+                    <div className="text-sm text-gray-600">Engine</div>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardContent className="p-4">
+                    <div className="text-sm font-bold text-gray-600">{tablesData.summary.charset}</div>
+                    <div className="text-sm text-gray-600">Character Set</div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Tables List */}
+              <div className="space-y-4 max-h-96 overflow-y-auto">
+                {tablesData.tables.map((table: any, index: number) => (
+                  <Card key={index} className="border-l-4 border-l-blue-500">
+                    <CardHeader>
+                      <div className="flex items-center justify-between">
+                        <CardTitle className="flex items-center gap-2 text-lg">
+                          <Table className="h-5 w-5" />
+                          {table.name}
+                        </CardTitle>
+                        <div className="flex items-center gap-4 text-sm text-gray-600">
+                          <span className="flex items-center gap-1">
+                            <Hash className="h-4 w-4" />
+                            {table.rowCount.toLocaleString()} rows
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <FileText className="h-4 w-4" />
+                            {table.sizeOnDisk}
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <Calendar className="h-4 w-4" />
+                            {new Date(table.lastModified).toLocaleDateString()}
+                          </span>
+                        </div>
+                      </div>
+                      <CardDescription>{table.description}</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      {/* Columns */}
+                      <div className="space-y-3">
+                        <h4 className="font-medium flex items-center gap-2">
+                          <Database className="h-4 w-4" />
+                          Columns ({table.columns.length})
+                        </h4>
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-sm border rounded">
+                            <thead className="bg-gray-50">
+                              <tr>
+                                <th className="px-3 py-2 text-left border-b">Column</th>
+                                <th className="px-3 py-2 text-left border-b">Type</th>
+                                <th className="px-3 py-2 text-left border-b">Key</th>
+                                <th className="px-3 py-2 text-left border-b">Nullable</th>
+                                <th className="px-3 py-2 text-left border-b">Description</th>
+                                <th className="px-3 py-2 text-left border-b">Example</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {table.columns.map((column: any, colIndex: number) => (
+                                <tr key={colIndex} className="hover:bg-gray-50">
+                                  <td className="px-3 py-2 border-b font-mono text-blue-600">
+                                    {column.name}
+                                    {column.isPrimary && <Key className="inline h-3 w-3 ml-1 text-yellow-600" />}
+                                  </td>
+                                  <td className="px-3 py-2 border-b font-mono text-green-600">{column.type}</td>
+                                  <td className="px-3 py-2 border-b">
+                                    {column.isPrimary && <Badge variant="secondary">Primary</Badge>}
+                                  </td>
+                                  <td className="px-3 py-2 border-b">
+                                    {column.isNullable !== undefined ? (
+                                      column.isNullable ? 
+                                        <Badge variant="outline">Nullable</Badge> : 
+                                        <Badge variant="destructive">Not Null</Badge>
+                                    ) : '-'}
+                                  </td>
+                                  <td className="px-3 py-2 border-b text-gray-600">{column.description}</td>
+                                  <td className="px-3 py-2 border-b font-mono text-gray-500 text-xs">{column.example}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+
+                        {/* Indexes */}
+                        {table.indexes && table.indexes.length > 0 && (
+                          <div className="mt-4">
+                            <h4 className="font-medium flex items-center gap-2 mb-2">
+                              <Key className="h-4 w-4" />
+                              Indexes ({table.indexes.length})
+                            </h4>
+                            <div className="flex flex-wrap gap-2">
+                              {table.indexes.map((index: any, idxIndex: number) => (
+                                <Badge key={idxIndex} variant={index.type.includes('PRIMARY') ? 'default' : 'secondary'}>
+                                  {index.name} ({index.type})
+                                </Badge>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </UnifiedLayout>
